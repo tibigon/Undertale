@@ -3,17 +3,55 @@ const ctx = canvas.getContext("2d");
 ctx.imageSmoothingEnabled = false;
 
 // ==========================================
-// 1. オーディオ＆BGM管理（AudioCleaner_Download_MEGALOVANIA.mp3）
+// 1. GitHubリポジトリ本物アセット管理（音声・画像一括読込）
 // ==========================================
-const Sound = {
+const Assets = {
+  images: {},
+  sounds: {},
   ctx: null,
   seGain: null,
   bgm: new Audio("AudioCleaner_Download_MEGALOVANIA.mp3"),
 
+  loadImg(key, filename) {
+    const img = new Image();
+    img.src = encodeURI(filename);
+    img.onload = () => { this.images[key] = img; };
+    img.onerror = () => { console.warn("画像未読込:", filename); };
+  },
+
+  loadAudio(key, filename) {
+    const audio = new Audio(encodeURI(filename));
+    audio.preload = "auto";
+    this.sounds[key] = audio;
+  },
+
   init() {
+    // 1. 本物の音声ファイル（v_sans.wav / ! 重力.wav / MEGALOVANIA.mp3）
     this.bgm.loop = true;
     this.bgm.volume = 0.65;
+    this.loadAudio("voice", "v_sans.wav");
+    this.loadAudio("slam", "! 重力.wav");
 
+    // 2. 本物のサンズパーツ画像（足・表情差分SVG/PNG）
+    this.loadImg("legs", "spr_sansb_legs_0.png");
+    this.loadImg("face_normal", "普通.svg");
+    this.loadImg("face_normal_sweat", "普通汗.svg");
+    this.loadImg("face_dark", "怒り.svg");
+    this.loadImg("face_dark_sweat", "怒り汗.svg");
+    this.loadImg("face_blue", "一目青.png");
+    this.loadImg("face_yellow", "一目黄.png");
+    this.loadImg("face_sleep", "目閉じ.svg");
+    this.loadImg("face_sleep_sweat", "目閉じ汗.svg");
+    this.loadImg("face_laugh", "笑い.svg");
+    this.loadImg("face_laugh_sweat", "笑い汗.svg");
+    this.loadImg("face_ugh", "いや.svg");
+    this.loadImg("face_ohno", "やばい.svg");
+    this.loadImg("face_predeath", "死前.svg");
+    this.loadImg("face_dead", "死.svg");
+    this.loadImg("mystery", "謎.png");
+  },
+
+  unlock() {
     if (!this.ctx) {
       this.ctx = new (window.AudioContext || window.webkitAudioContext)();
       this.seGain = this.ctx.createGain();
@@ -35,6 +73,21 @@ const Sound = {
   },
 
   playSE(type) {
+    // 本物のWAVファイルがあるものはそちらを優先再生！
+    if (type === "sans_voice" && this.sounds["voice"]) {
+      const v = this.sounds["voice"].cloneNode();
+      v.volume = 0.75;
+      v.play().catch(() => {});
+      return;
+    }
+    if (type === "slam" && this.sounds["slam"]) {
+      const s = this.sounds["slam"].cloneNode();
+      s.volume = 0.85;
+      s.play().catch(() => {});
+      return;
+    }
+
+    // その他の効果音（カーソル・選択・チャージ・発射・ダメージ・斬撃・回復）
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -55,21 +108,6 @@ const Sound = {
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
       osc.connect(gain); gain.connect(this.seGain);
       osc.start(now); osc.stop(now + 0.075);
-    } else if (type === "sans_voice") {
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(95 + Math.random() * 12, now);
-      gain.gain.setValueAtTime(0.25, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
-      osc.connect(gain); gain.connect(this.seGain);
-      osc.start(now); osc.stop(now + 0.042);
-    } else if (type === "slam") {
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(160, now);
-      osc.frequency.exponentialRampToValueAtTime(28, now + 0.25);
-      gain.gain.setValueAtTime(0.35, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-      osc.connect(gain); gain.connect(this.seGain);
-      osc.start(now); osc.stop(now + 0.25);
     } else if (type === "charge") {
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(220, now);
@@ -116,33 +154,25 @@ const Sound = {
   }
 };
 
-// ==========================================
-// 2. 本家準拠・高精細サンズドット絵（34x44高密度）
-// ==========================================
-const sansHeadArt = [
-  "............BBBBBBBBBB............",
-  ".........BBBWWWWWWWWWWBBB.........",
-  ".......BBWWWWWWWWWWWWWWWWBB.......",
-  "......BWWWWWWWWWWWWWWWWWWWWB......",
-  ".....BWWWWWWWWWWWWWWWWWWWWWWB.....",
-  "....BWWWWWWWWWWWWWWWWWWWWWWWWB....",
-  "....BWWWWBBBBBBWWWWBBBBBBWWWWB....",
-  "....BWWWBBBBBBBBWWBBBBBBBBWWWB....",
-  "....BWWWBBBWWBBBWWBBBWWBBBWWWB....",
-  "....BWWWBBBBBBBBWWBBBBBBBBWWWB....",
-  "....BWWWWBBBBBBWWWWBBBBBBWWWWB....",
-  "....BWWWWWWWWWWBBBBWWWWWWWWWWB....",
-  "...BWWWWWWWWWWWBBBBWWWWWWWWWWWB...",
-  "...BWWBBWWWWWWWWWWWWWWWWWWBBWWB...",
-  "...BWWBBBWWWWWWWWWWWWWWWWBBBWWB...",
-  "....BWWBBBBBBBBBBBBBBBBBBBBWWB....",
-  ".....BBWWBWWBWWBWWBWWBWWBWWBB.....",
-  "......BBWWBWWBWWBWWBWWBWWBB.......",
-  "........BBBWWWWWWWWWWWWBBB........",
-  "..........BBBBBBBBBBBBBB.........."
-];
+Assets.init();
 
-const sansBodyArt = [
+// ==========================================
+// 2. 本物パーツ合成サンズ描画（足PNG ＋ 胴体 ＋ 表情SVG/PNG）
+// ==========================================
+let sansXOffset = 0;
+let sansYOffset = 0;
+let sansFaceMode = "NORMAL"; // NORMAL, DARK, GLOW, SLEEP, TIRED, LAUGH, PREDEATH, DEAD
+let isSansSleeping = false;
+let sansVisible = true;
+let globalFrame = 0;
+
+function drawPixelRect(x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+// 胴体（パーカー）用ドットマップ（足・頭と完璧に噛み合うサイズ）
+const sansTorsoMap = [
   "........BBBBBBBBBBBBBBBBBB........",
   ".....BBBWWWWWWWWBBBBWWWWWWBBB.....",
   "....BWWWWBBBBWWWWWWWWWWWWBBBBW....",
@@ -154,90 +184,68 @@ const sansBodyArt = [
   ".BWWWWB..BWWBWWWWWWWWWWWWBWWB..BW.",
   "..BWWWWBBWWWBWWWWWWWWWWWWBWWWBBW..",
   "...BWWWWWWWWBBBBBBBBBBBBBBWWWWB...",
-  "....BBBBBBBBBBBBBBBBBBBBBBBBBB....",
-  "......BWWWWWWWWWWBBBBWWWWWWB......",
-  "......BWWWWWWWWWWBBBBWWWWWWB......",
-  "......BWWWWWWWWWWB..BWWWWWWB......",
-  ".......BBBBBBBBBB....BBBBBB.......",
-  "......BWWWWWWWWB......BWWWWWB.....",
-  ".....BWWWWWWWWWWB....BWWWWWWWB....",
-  ".....BBBBBBBBBBBB....BBBBBBBBB...."
+  "....BBBBBBBBBBBBBBBBBBBBBBBBBB...."
 ];
-
-let sansXOffset = 0;
-let sansYOffset = 0;
-let sansFaceMode = "NORMAL"; // NORMAL, DARK, GLOW, SLEEP, TIRED
-let isSansSleeping = false;
-let sansVisible = true;
-let globalFrame = 0;
-
-function drawPixelRect(x, y, w, h, color) {
-  ctx.fillStyle = color;
-  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-}
 
 function drawSansMain(cx, cy) {
   if (!sansVisible) return;
 
-  const p = 3;
-  const baseX = Math.round(cx - 51 + sansXOffset);
+  const baseX = Math.round(cx + sansXOffset);
   const baseY = Math.round(cy + sansYOffset);
 
-  const speed = isSansSleeping ? 0.03 : 0.09;
+  const speed = isSansSleeping ? 0.03 : (sansFaceMode === "TIRED" ? 0.13 : 0.085);
   const bodyBobY = gameState === "GAMEOVER" ? 0 : Math.round(Math.sin(globalFrame * speed) * 2);
   const headBobY = gameState === "GAMEOVER" ? 0 : Math.round(Math.sin(globalFrame * speed - 0.5) * 3);
   const headBobX = gameState === "GAMEOVER" ? 0 : Math.round(Math.cos(globalFrame * (speed * 0.5)) * 1);
 
-  // 胴体（フードの丸み・ポケットに手を突っ込んだ立ち姿）
-  for (let r = 0; r < sansBodyArt.length; r++) {
-    for (let c = 0; c < sansBodyArt[r].length; c++) {
-      const ch = sansBodyArt[r][c];
+  // 1. 下半身・足（本物の spr_sansb_legs_0.png を描画！）
+  const legImg = Assets.images["legs"];
+  if (legImg && legImg.complete && legImg.naturalWidth > 0) {
+    const legW = legImg.naturalWidth * 2;
+    const legH = legImg.naturalHeight * 2;
+    ctx.drawImage(legImg, Math.round(baseX - legW / 2), Math.round(baseY + 86), legW, legH);
+  } else {
+    // フォールバック足
+    drawPixelRect(baseX - 30, baseY + 90, 60, 36, "#ffffff");
+  }
+
+  // 2. 胴体（白いパーカー）の描画（呼吸で上下に揺れる）
+  const p = 3;
+  const torsoX = Math.round(baseX - 51);
+  const torsoY = Math.round(baseY + 52 + bodyBobY);
+  for (let r = 0; r < sansTorsoMap.length; r++) {
+    for (let c = 0; c < sansTorsoMap[r].length; c++) {
+      const ch = sansTorsoMap[r][c];
       if (ch === ".") continue;
-      drawPixelRect(baseX + c * p, baseY + 54 + r * p + bodyBobY, p, p, ch === "W" ? "#ffffff" : "#000000");
+      drawPixelRect(torsoX + c * p, torsoY + r * p, p, p, ch === "W" ? "#ffffff" : "#000000");
     }
   }
 
-  // 頭部
-  for (let r = 0; r < sansHeadArt.length; r++) {
-    for (let c = 0; c < sansHeadArt[r].length; c++) {
-      const ch = sansHeadArt[r][c];
-      if (ch === ".") continue;
-
-      let fill = ch === "W" ? "#ffffff" : "#000000";
-
-      // 瞳（左目 c=11..12, 右目 c=21..22, 行 r=8）
-      const isLeftPupil = r === 8 && (c === 11 || c === 12);
-      const isRightPupil = r === 8 && (c === 21 || c === 22);
-
-      if (isLeftPupil || isRightPupil) {
-        if (sansFaceMode === "DARK" || sansFaceMode === "SLEEP") {
-          fill = "#000000";
-        } else if (sansFaceMode === "GLOW" && isRightPupil) {
-          fill = Math.floor(globalFrame / 3) % 2 === 0 ? "#00ffff" : "#ffff00";
-        }
-      }
-
-      // 居眠り時の閉じた目
-      if (sansFaceMode === "SLEEP" && r === 8 && ((c >= 8 && c <= 14) || (c >= 19 && c <= 25))) {
-        fill = "#ffffff";
-      }
-
-      drawPixelRect(baseX + c * p + headBobX, baseY + r * p + headBobY, p, p, fill);
-    }
+  // 3. 頭部・表情パーツ（普通.svg / 怒り.svg / 一目青.png / 一目黄.png / 目閉じ.svg / 笑い.svg 等）
+  let faceKey = "face_normal";
+  if (sansFaceMode === "DARK") faceKey = "face_dark";
+  else if (sansFaceMode === "TIRED") faceKey = "face_normal_sweat";
+  else if (sansFaceMode === "SLEEP") faceKey = "face_sleep_sweat";
+  else if (sansFaceMode === "LAUGH") faceKey = "face_laugh";
+  else if (sansFaceMode === "PREDEATH") faceKey = "face_predeath";
+  else if (sansFaceMode === "DEAD") faceKey = "face_dead";
+  else if (sansFaceMode === "GLOW") {
+    faceKey = Math.floor(globalFrame / 3) % 2 === 0 ? "face_blue" : "face_yellow";
   }
 
-  // 後半〜最終ターンの汗エフェクト
-  if (sansFaceMode === "TIRED" || isSansSleeping) {
-    const sweatY = (globalFrame % 30) * 0.4;
-    drawPixelRect(baseX + 18, baseY + 22 + sweatY, 3, 6, "#ffffff");
-    drawPixelRect(baseX + 82, baseY + 26 + sweatY, 3, 6, "#ffffff");
+  const faceImg = Assets.images[faceKey] || Assets.images["face_normal"];
+  if (faceImg && faceImg.complete && faceImg.naturalWidth > 0) {
+    // SVG/PNGのサイズを本家比率（約64x64）に揃えて頭部に配置
+    const fw = 64;
+    const fh = 64;
+    ctx.drawImage(faceImg, Math.round(baseX - fw / 2 + headBobX), Math.round(baseY - 4 + headBobY), fw, fh);
   }
 
   if (isSansSleeping) {
     ctx.fillStyle = "#ffffff";
     ctx.font = 'bold 18px "MS Gothic", monospace';
     const zY = Math.round(Math.sin(globalFrame * 0.05) * 4);
-    ctx.fillText("Zzz...", baseX + 105, baseY + 8 + zY);
+    ctx.fillText("Zzz...", baseX + 54, baseY + 6 + zY);
   }
 }
 
@@ -282,7 +290,7 @@ function drawHeart(cx, cy, color, size = 12) {
   drawPixelRect(x + 4, y + 10, size - 8, 2, color);
 }
 
-let menuBoneTrapActive = false; // 後半戦：メニューボタンに骨が生える罠
+let menuBoneTrapActive = false;
 
 function drawPixelCommandButtons(selectedIndex, showHeartCursor) {
   const labels = ["たたかう", "こうどう", "アイテム", "みのがす"];
@@ -313,7 +321,6 @@ function drawPixelCommandButtons(selectedIndex, showHeartCursor) {
     ctx.textBaseline = "top";
     ctx.fillText(labels[i], bx + 28, y + 11);
 
-    // 後半戦のメニュー骨罠（『アイテム』と『みのがす』ボタンの上に骨が生える）
     if (menuBoneTrapActive && (i === 2 || i === 3)) {
       for (let k = 0; k < 5; k++) {
         const boneX = bx + 10 + k * 20;
@@ -346,15 +353,57 @@ function drawCommandIcon(type, x, y, color) {
   }
 }
 // ==========================================
-// 4. 送られた画像準拠・ガスターブラスター描画＆レーザー
+// 4. ガスターブラスター（3段階画像読込＋フォールバック）
 // ==========================================
-const blasterImg = new Image();
-blasterImg.src = "blaster.png"; // もし同フォルダにblaster.pngを置けば画像優先で表示
+const CustomBlasters = [null, null, null];
+
+function loadTransparentBlaster(src, idx) {
+  const img = new Image();
+  img.src = encodeURI(src);
+  img.onload = () => {
+    const off = document.createElement("canvas");
+    off.width = img.width;
+    off.height = img.height;
+    const oCtx = off.getContext("2d");
+    oCtx.drawImage(img, 0, 0);
+
+    const imgData = oCtx.getImageData(0, 0, off.width, off.height);
+    const d = imgData.data;
+    const w = off.width;
+    const h = off.height;
+    const visited = new Uint8Array(w * h);
+    const stack = [];
+
+    for (let x = 0; x < w; x++) stack.push([x, 0], [x, h - 1]);
+    for (let y = 0; y < h; y++) stack.push([0, y], [w - 1, y]);
+
+    while (stack.length > 0) {
+      const [cx, cy] = stack.pop();
+      if (cx < 0 || cx >= w || cy < 0 || cy >= h) continue;
+      const pos = cy * w + cx;
+      if (visited[pos]) continue;
+      visited[pos] = 1;
+
+      const p = pos * 4;
+      if (d[p] > 200 && d[p + 1] > 200 && d[p + 2] > 200) {
+        d[p + 3] = 0;
+        stack.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
+      }
+    }
+
+    oCtx.putImageData(imgData, 0, 0);
+    CustomBlasters[idx] = off;
+  };
+}
+
+loadTransparentBlaster("gb1.png", 0);
+loadTransparentBlaster("gb2.png", 1);
+loadTransparentBlaster("gb3.png", 2);
 
 let blasters = [];
 
-function spawnBlaster(sx, sy, tx, ty, angle, delay = 42, duration = 22, beamW = 36) {
-  Sound.playSE("charge");
+function spawnBlaster(sx, sy, tx, ty, angle, delay = 44, duration = 22, beamW = 36) {
+  Assets.playSE("charge");
   blasters.push({
     x: sx, y: sy, tx: tx, ty: ty,
     angle: angle, timer: 0, delay: delay, duration: duration,
@@ -372,7 +421,7 @@ function updateBlasters() {
     if (gb.timer > gb.delay && gb.timer <= gb.delay + gb.duration) {
       if (!gb.fired) {
         gb.fired = true;
-        Sound.playSE("fire");
+        Assets.playSE("fire");
         gb.tx -= Math.cos(gb.angle) * 16;
         gb.ty -= Math.sin(gb.angle) * 16;
       }
@@ -398,101 +447,16 @@ function updateBlasters() {
   }
 }
 
-// 送られた画像のブラスター形状（額の中央スリット・鼻腔・吊り上がった眼窩・反り上がった頬角・ギザギザの牙）を描画
-function drawBlasterSkull(jawOpen, isCharging) {
-  ctx.save();
-  // 発射方向(右向き=0rad)に合わせるため -90度回転して正面頭蓋骨を描画
-  ctx.rotate(-Math.PI / 2);
-
-  // 1. 下顎（発射時に大きく下に開く）
-  ctx.fillStyle = "#ffffff";
-  ctx.beginPath();
-  ctx.moveTo(-14, 10 + jawOpen);
-  ctx.lineTo(-9, 24 + jawOpen);
-  ctx.lineTo(9, 24 + jawOpen);
-  ctx.lineTo(14, 10 + jawOpen);
-  ctx.lineTo(8, 14 + jawOpen);
-  ctx.lineTo(4, 10 + jawOpen);
-  ctx.lineTo(0, 14 + jawOpen);
-  ctx.lineTo(-4, 10 + jawOpen);
-  ctx.lineTo(-8, 14 + jawOpen);
-  ctx.closePath();
-  ctx.fill();
-
-  // 2. 上顎・頭蓋骨本体（画像の輪郭を忠実に再現）
-  ctx.beginPath();
-  ctx.moveTo(0, -28); // 頭頂部の尖り
-  ctx.lineTo(9, -18);
-  ctx.lineTo(17, -23); // 右上の角
-  ctx.lineTo(15, -14);
-  ctx.lineTo(22, -4); // 右側頭部の膨らみ
-  ctx.lineTo(18, 6);
-  ctx.lineTo(27, 8); // 右頬の外反り角
-  ctx.lineTo(16, 15);
-  ctx.lineTo(12, 11); // ギザギザの牙
-  ctx.lineTo(8, 17);
-  ctx.lineTo(4, 11);
-  ctx.lineTo(0, 15);
-  ctx.lineTo(-4, 11);
-  ctx.lineTo(-8, 17);
-  ctx.lineTo(-12, 11);
-  ctx.lineTo(-16, 15);
-  ctx.lineTo(-27, 8); // 左頬の外反り角
-  ctx.lineTo(-18, 6);
-  ctx.lineTo(-22, -4); // 左側頭部の膨らみ
-  ctx.lineTo(-15, -14);
-  ctx.lineTo(-17, -23); // 左上の角
-  ctx.lineTo(-9, -18);
-  ctx.closePath();
-  ctx.fill();
-
-  // 3. 額の中央の縦スリット＆スペード型の鼻腔（画像の黒い特徴パーツ）
-  ctx.fillStyle = "#000000";
-  ctx.beginPath();
-  ctx.moveTo(0, -16);
-  ctx.lineTo(2, -13);
-  ctx.lineTo(1.5, 0);
-  ctx.lineTo(5, 5);
-  ctx.lineTo(0, 8);
-  ctx.lineTo(-5, 5);
-  ctx.lineTo(-1.5, 0);
-  ctx.lineTo(-2, -13);
-  ctx.closePath();
-  ctx.fill();
-
-  // 4. 左右の大きな黒い眼窩
-  ctx.beginPath();
-  ctx.ellipse(-10, -2, 4.5, 7.5, -0.25, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(10, -2, 4.5, 7.5, 0.25, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 5. 眼窩の中の白い瞳＆黒目（チャージ中は水色に光る）
-  ctx.fillStyle = isCharging ? "#00ffff" : "#ffffff";
-  ctx.beginPath();
-  ctx.ellipse(-9.5, -1, 2.3, 3.8, -0.2, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(9.5, -1, 2.3, 3.8, 0.2, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "#000000";
-  ctx.fillRect(-10, -2, 1.5, 1.5);
-  ctx.fillRect(9, -2, 1.5, 1.5);
-
-  ctx.restore();
-}
-
 function drawBlasters() {
   for (let gb of blasters) {
     ctx.save();
     ctx.translate(Math.round(gb.x), Math.round(gb.y));
     ctx.rotate(gb.angle);
 
-    let jawOpen = (gb.timer > gb.delay - 12 && gb.timer <= gb.delay + gb.duration) ? 9 : 0;
+    let stage = 0;
+    if (gb.timer > gb.delay) stage = 2;
+    else if (gb.timer > gb.delay - 14) stage = 1;
 
-    // 極太レーザー照射
     if (gb.timer > gb.delay && gb.timer <= gb.delay + gb.duration) {
       const progress = (gb.timer - gb.delay) / gb.duration;
       const pulse = Math.round(Math.sin(gb.timer * 1.8) * 5);
@@ -503,21 +467,19 @@ function drawBlasters() {
       ctx.fillRect(14, -outerW / 2, 650, outerW);
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(14, -innerW / 2, 650, innerW);
-    } else if (gb.timer <= gb.delay) {
-      // 発射前の薄いガイドライン
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
-      ctx.setLineDash([5, 5]);
-      ctx.beginPath();
-      ctx.moveTo(16, 0);
-      ctx.lineTo(650, 0);
-      ctx.stroke();
-      ctx.setLineDash([]);
     }
 
-    if (blasterImg.complete && blasterImg.naturalWidth > 0) {
-      ctx.drawImage(blasterImg, -28, -28, 56, 56);
+    const spr = CustomBlasters[stage];
+    if (spr) {
+      ctx.drawImage(spr, -29, -23, 58, 46);
     } else {
-      drawBlasterSkull(jawOpen, gb.timer > gb.delay - 15);
+      const jaw = stage === 2 ? 10 : (stage === 1 ? 5 : 0);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(-20, -15 - jaw * 0.4, 34, 12);
+      ctx.fillRect(-20, 3 + jaw * 0.4, 34, 12);
+      ctx.fillStyle = stage >= 1 ? "#00ffff" : "#000000";
+      ctx.fillRect(2, -11 - jaw * 0.4, 8, 5);
+      ctx.fillRect(2, 6 + jaw * 0.4, 8, 5);
     }
 
     ctx.restore();
@@ -525,16 +487,18 @@ function drawBlasters() {
 }
 
 // ==========================================
-// 5. バトル進行・本家セリフ・テレポート攻撃・みのがす罠
+// 5. ゲーム全体の進行（本家セリフ・表情連動・バトル展開）
 // ==========================================
 let gameState = "TITLE";
 let playerName = "Chara";
+let titleOption = 0;
 let selectedBtn = 0;
 let turnCount = 0;
 let turnTimer = 0;
 let krTimer = 0;
-let blackoutTimer = 0; // 後半戦の暗転テレポート演出用
+let blackoutTimer = 0;
 let mercyTrapTriggered = false;
+let finalWheelAngle = 0;
 
 const box = { x: 36, y: 215, w: 568, h: 140 };
 let boxShakeX = 0;
@@ -564,14 +528,15 @@ let popupTimer = 0;
 let attackBarX = 50;
 let slashTimer = 0;
 
-// 最後の回廊探索用
-const owPlayer = { x: 80, y: 260 };
-const owSans = { x: 480, y: 255 };
+const owPlayer = { x: 70, y: 265 };
+const owSans = { x: 490, y: 260 };
 let owTalking = false;
 let owStep = 0;
 const owScripts = [
   "……やっと きたな。",
   "おまえは これまで たくさんの\nEXP を かせいできた。",
+  "だが EXP とは なにか しってるか？\n「エクスキューション・ポイント（さつりくすう）」だ。",
+  "……ひとつ きかせてくれ。\nなぜ ぼくの おとうとを ころしたんだい？",
   "……きょうは いい てんきだな。\nとりたちは うたい はなは さきほこる……",
   "こんな ひには おまえみたいな ヤツは……\nじごくで もえて しまえば いい。"
 ];
@@ -602,7 +567,6 @@ function setBattleBox(w, h) {
   box.y = Math.round(285 - h / 2);
 }
 
-// 開幕初見殺しコンボ
 function startIntroAttack() {
   gameState = "INTRO";
   fullDialog = "";
@@ -611,20 +575,19 @@ function startIntroAttack() {
   player.x = 320;
   player.y = 285;
   player.mode = "BLUE";
+  sansFaceMode = "LAUGH";
 
   startSpeech("いつも みんな こう言うんだ。\n「どうして いきなり\nひっさつわざを つかわないんだ？」\nってな。", () => {
-    // 1. 重力叩きつけ＆下から骨
     sansFaceMode = "GLOW";
     sansYOffset = 12;
-    Sound.playSE("slam");
+    Assets.playSE("slam");
     player.vy = 15;
-    setTimeout(() => { sansYOffset = 0; sansFaceMode = "NORMAL"; }, 280);
+    setTimeout(() => { sansYOffset = 0; sansFaceMode = "NORMAL"; }, 300);
 
     setTimeout(() => {
       bones.push({ x: box.x, y: box.y + box.h - 48, w: box.w, h: 48, vx: 0, life: 35, color: "#ffffff" });
     }, 350);
 
-    // 2. 骨トンネル
     setTimeout(() => {
       player.mode = "RED";
       for (let i = 0; i < 6; i++) {
@@ -636,7 +599,6 @@ function startIntroAttack() {
       }
     }, 1050);
 
-    // 3. ガスターブラスター十字4連射
     setTimeout(() => {
       spawnBlaster(320, box.y - 45, 320, box.y + 16, Math.PI / 2, 36, 18);
       spawnBlaster(320, box.y + box.h + 45, 320, box.y + box.h - 16, -Math.PI / 2, 36, 18);
@@ -644,12 +606,11 @@ function startIntroAttack() {
       spawnBlaster(box.x + box.w + 45, 285, box.x + box.w - 16, 285, Math.PI, 36, 18);
     }, 2600);
 
-    // 4. 開幕終了 → Megalovania再生開始！
     setTimeout(() => {
       sansFaceMode = "DARK";
       startSpeech("……さて、\nはじめようか。", () => {
         sansFaceMode = "NORMAL";
-        Sound.playBGM();
+        Assets.playBGM();
         enterPlayerMenu("* サンズが あらわれた！");
       });
     }, 3900);
@@ -667,7 +628,6 @@ function enterPlayerMenu(msg = "* サンズは ようすを うかがってい�
   startDialog(msg);
 }
 
-// ターン別攻撃（前半 → 中間みのがす罠 → 後半テレポート＆ボタン骨罠 → 最終居眠り）
 function startEnemyTurn() {
   gameState = "ENEMY_TURN";
   fullDialog = "";
@@ -678,56 +638,68 @@ function startEnemyTurn() {
   turnCount++;
 
   if (turnCount === 1) {
-    turnTimer = 320;
+    turnTimer = 360;
     setBattleBox(250, 150);
     player.x = 320;
     player.y = box.y + box.h - 10;
     player.mode = "BLUE";
+    sansFaceMode = "NORMAL";
     startSpeech("みずいろの こうげきは\nうごかなければ\nあたらないぜ。");
   } else if (turnCount === 2) {
-    turnTimer = 380;
+    turnTimer = 420;
     setBattleBox(320, 160);
     player.x = box.x + 70;
     player.y = box.y + 60;
     player.mode = "BLUE";
     player.vy = 0;
+    sansFaceMode = "DARK";
     startSpeech("じくうに だいきぼな\nいじょうが おきている。\nタイムラインが\nあっちへ いったり……");
-    bones.push({ x: box.x, y: box.y + box.h - 22, w: box.w, h: 22, vx: 0, life: 400, color: "#ffffff" });
+    bones.push({ x: box.x, y: box.y + box.h - 22, w: box.w, h: 22, vx: 0, life: 450, color: "#ffffff" });
     platforms.push({ x: box.x + 40, y: box.y + 95, w: 75, h: 8, vx: 0 });
     platforms.push({ x: box.x + 190, y: box.y + 75, w: 75, h: 8, vx: -1.4 });
   } else if (turnCount === 3) {
-    // 中間休憩（みのがす罠の誘い）
     sansFaceMode = "TIRED";
-    startSpeech("ふぅ…… ちょっと\nきゅうけい しようぜ。\nもう 戦うのは やめよう。\nおまえが ぶきを おろせば\nオレも こうげき しない。", () => {
+    startSpeech("ふぅ…… ちょっと\nきゅうけい しようぜ。\nもう たたかうのは やめよう。\nおまえが ぶきを おろせば\nオレも こうげき しない。", () => {
       enterPlayerMenu("* サンズは あなたを みのがそうとしている。");
     });
   } else if (turnCount === 4) {
-    // 後半戦：画面暗転テレポート攻撃＆メニュー骨罠解禁
     menuBoneTrapActive = true;
     sansFaceMode = "DARK";
-    turnTimer = 360;
+    turnTimer = 400;
     setBattleBox(240, 160);
     player.x = 320;
     player.y = 285;
     player.mode = "RED";
     startSpeech("さて…… ほんきを\nだすとするか。\nここからが ほんばんだ。");
+  } else if (turnCount === 5) {
+    gameState = "FINAL_BLASTERS";
+    sansFaceMode = "TIRED";
+    turnTimer = 460;
+    finalWheelAngle = 0;
+    setBattleBox(210, 210);
+    player.x = 320;
+    player.y = 285;
+    player.mode = "RED";
+    startSpeech("……ふぅ…… ふぅ……\nそろそろ おわりに しようぜ。\nこの こうげきを\nいきのびられるかな！？");
   } else {
-    // 最終ターン：必殺技「なにもしない」＆居眠り
     gameState = "FINAL_SLEEP";
     sansFaceMode = "TIRED";
     setBattleBox(210, 160);
     player.x = 320;
     player.y = 285;
     player.mode = "RED";
-    startSpeech("……ふぅ…… ふぅ……\nオレの ひっさつわざを\nみせてやる。\n「なにも しない」ことだ！", () => {
-      startSpeech("ずっと ここで\nまってろ。", () => {
-        setTimeout(() => {
-          sansFaceMode = "SLEEP";
-          isSansSleeping = true;
-          Sound.stopBGM();
-          fullSpeech = "";
-          speechText = "";
-        }, 2500);
+    startSpeech("……はぁ…… はぁ……\nもう げんかいだ。\n……そうだ。", () => {
+      sansFaceMode = "DARK";
+      startSpeech("おまえの ターンに\nさせなければ\nいいんだ！！！", () => {
+        startSpeech("オレが こうげきを おわらせないかぎり\nおまえは ずっと\nこうげき できない……\nずっと ここで まってろ。", () => {
+          setTimeout(() => {
+            sansFaceMode = "SLEEP";
+            isSansSleeping = true;
+            Assets.stopBGM();
+            fullSpeech = "";
+            speechText = "";
+          }, 3000);
+        });
       });
     });
   }
@@ -743,14 +715,13 @@ function executeCommand(idx) {
     startDialog("* サンズ ATK 1 DEF 1\n* さいじゃくの てき。");
     setTimeout(startEnemyTurn, 1600);
   } else if (idx === 2) {
-    Sound.playSE("heal");
+    Assets.playSE("heal");
     player.hp = Math.min(player.maxHp, player.hp + 50);
     player.kr = 0;
     startDialog("* バタースコッチパイを たべた！\n* HPが かいふくした！");
     setTimeout(startEnemyTurn, 1600);
   } else if (idx === 3) {
     if (turnCount === 3 && !mercyTrapTriggered) {
-      // 中間休憩で「みのがす」を選んだ時の本家即死トラップ！
       mercyTrapTriggered = true;
       gameState = "MERCY_TRAP";
       fullDialog = "";
@@ -758,9 +729,9 @@ function executeCommand(idx) {
       setBattleBox(200, 160);
       player.x = 320;
       player.y = 285;
-      sansFaceMode = "DARK";
+      sansFaceMode = "LAUGH";
       startSpeech("……へへへ。\nホントに しんじちまったのか？\nざんねんだったな！！！", () => {
-        // 逃げ場ゼロの骨で埋め尽くす
+        sansFaceMode = "DARK";
         bones.push({ x: box.x, y: box.y, w: box.w, h: box.h, vx: 0, life: 120, color: "#ffffff" });
       });
     } else {
@@ -772,7 +743,7 @@ function executeCommand(idx) {
 
 function triggerSlash(isFinal = false) {
   gameState = "SLASH";
-  Sound.playSE("slash");
+  Assets.playSE("slash");
   slashTimer = 24;
 
   if (!isFinal) {
@@ -792,11 +763,12 @@ function triggerSlash(isFinal = false) {
       sansXOffset = -65;
       showPopup("MISS", "#bbbbbb");
       setTimeout(() => {
-        Sound.playSE("slash");
+        Assets.playSE("slash");
         slashTimer = 26;
+        sansFaceMode = "PREDEATH";
         showPopup("9999999", "#ff0000");
         setTimeout(() => {
-          sansFaceMode = "DARK";
+          sansFaceMode = "DEAD";
           startSpeech("……そ、そうか……\n……じゃあな、パピルス。\nグリルビーズに いってくるぜ……", () => {
             sansVisible = false;
             enterPlayerMenu("* しょうりした！\n* LOVE が 20 に あがった！");
@@ -810,14 +782,14 @@ function triggerSlash(isFinal = false) {
 
 function takeDamage() {
   if (gameState === "GAMEOVER" || isSansSleeping) return;
-  Sound.playSE("hurt");
+  Assets.playSE("hurt");
   if (player.hp > 1) {
     player.hp--;
     player.kr = Math.min(player.hp - 1, player.kr + 1);
   } else {
     player.hp = 0;
     gameState = "GAMEOVER";
-    Sound.stopBGM();
+    Assets.stopBGM();
   }
 }
 
@@ -828,10 +800,15 @@ const keys = {};
 window.addEventListener("keydown", (e) => {
   keys[e.key] = true;
 
-  if (gameState === "TITLE" && (e.key === "z" || e.key === "Z" || e.key === "Enter")) {
-    Sound.init();
-    Sound.playSE("select");
-    gameState = "OVERWORLD";
+  if (gameState === "TITLE") {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      titleOption = (titleOption + 1) % 2;
+      Assets.playSE("move");
+    } else if (e.key === "z" || e.key === "Z" || e.key === "Enter") {
+      Assets.unlock();
+      Assets.playSE("select");
+      gameState = "OVERWORLD";
+    }
     return;
   }
 
@@ -841,7 +818,7 @@ window.addEventListener("keydown", (e) => {
       startDialog(owScripts[owStep]);
     } else {
       owTalking = false;
-      Sound.playSE("select");
+      Assets.playSE("select");
       startIntroAttack();
     }
     return;
@@ -850,14 +827,14 @@ window.addEventListener("keydown", (e) => {
   if (gameState === "MENU") {
     if (e.key === "ArrowLeft") {
       selectedBtn = (selectedBtn + 3) % 4;
-      Sound.playSE("move");
+      Assets.playSE("move");
       if (menuBoneTrapActive && (selectedBtn === 2 || selectedBtn === 3)) takeDamage();
     } else if (e.key === "ArrowRight") {
       selectedBtn = (selectedBtn + 1) % 4;
-      Sound.playSE("move");
+      Assets.playSE("move");
       if (menuBoneTrapActive && (selectedBtn === 2 || selectedBtn === 3)) takeDamage();
     } else if (e.key === "z" || e.key === "Z" || e.key === "Enter") {
-      Sound.playSE("select");
+      Assets.playSE("select");
       executeCommand(selectedBtn);
     }
   } else if (gameState === "ATTACK_BAR") {
@@ -867,7 +844,7 @@ window.addEventListener("keydown", (e) => {
   } else if (gameState === "FINAL_SLEEP" && isSansSleeping && (e.key === "z" || e.key === "Z" || e.key === "Enter")) {
     if (box.x <= 80 && box.y >= 290) {
       setBattleBox(568, 140);
-      Sound.playSE("select");
+      Assets.playSE("select");
       triggerSlash(true);
     }
   } else if (gameState === "GAMEOVER" && (e.key === "z" || e.key === "Z" || e.key === "Enter")) {
@@ -888,7 +865,7 @@ function update() {
   if (speechIdx < fullSpeech.length && globalFrame % 3 === 0) {
     const ch = fullSpeech[speechIdx];
     speechText += ch;
-    if (ch !== " " && ch !== "\n") Sound.playSE("sans_voice");
+    if (ch !== " " && ch !== "\n") Assets.playSE("sans_voice");
     speechIdx++;
     if (speechIdx === fullSpeech.length && speechCallback) {
       const cb = speechCallback;
@@ -901,8 +878,8 @@ function update() {
     const ch = fullDialog[dialogIdx];
     dialogText += ch;
     if (ch !== " " && ch !== "\n") {
-      if (gameState === "OVERWORLD") Sound.playSE("sans_voice");
-      else Sound.playSE("move");
+      if (gameState === "OVERWORLD") Assets.playSE("sans_voice");
+      else Assets.playSE("move");
     }
     dialogIdx++;
   }
@@ -943,7 +920,13 @@ function update() {
     }
   }
 
-  if (gameState !== "ENEMY_TURN" && gameState !== "INTRO" && gameState !== "FINAL_SLEEP" && gameState !== "MERCY_TRAP") return;
+  if (
+    gameState !== "ENEMY_TURN" &&
+    gameState !== "INTRO" &&
+    gameState !== "FINAL_BLASTERS" &&
+    gameState !== "FINAL_SLEEP" &&
+    gameState !== "MERCY_TRAP"
+  ) return;
 
   if (gameState === "FINAL_SLEEP" && isSansSleeping) {
     if (keys["ArrowLeft"] || keys["a"]) box.x = Math.max(36, box.x - 3);
@@ -971,20 +954,32 @@ function update() {
       platforms.push({ x: box.x + box.w, y: py, w: 75, h: 8, vx: -2.4 });
       bones.push({ x: box.x + box.w + 25, y: box.y, w: 12, h: py - box.y - 42, vx: -2.4, life: 180, color: "#ffffff" });
     } else if (turnCount === 4) {
-      // 後半戦：暗転テレポート攻撃（90フレームごとに一瞬真っ暗になり攻撃が切り替わる）
-      if (turnTimer % 90 === 0) {
+      if (turnTimer % 95 === 0) {
         blackoutTimer = 8;
         bones = [];
         blasters = [];
         const pattern = Math.floor(Math.random() * 2);
         if (pattern === 0) {
-          spawnBlaster(box.x - 45, player.y, box.x + 16, player.y, 0, 32, 16);
-          spawnBlaster(box.x + box.w + 45, player.y, box.x + box.w - 16, player.y, Math.PI, 32, 16);
+          spawnBlaster(box.x - 45, player.y, box.x + 16, player.y, 0, 34, 16);
+          spawnBlaster(box.x + box.w + 45, player.y, box.x + box.w - 16, player.y, Math.PI, 34, 16);
         } else {
-          spawnBlaster(player.x, box.y - 45, player.x, box.y + 16, Math.PI / 2, 32, 16);
-          spawnBlaster(player.x, box.y + box.h + 45, player.x, box.y + box.h - 16, -Math.PI / 2, 32, 16);
+          spawnBlaster(player.x, box.y - 45, player.x, box.y + 16, Math.PI / 2, 34, 16);
+          spawnBlaster(player.x, box.y + box.h + 45, player.x, box.y + box.h - 16, -Math.PI / 2, 34, 16);
         }
       }
+    }
+  } else if (gameState === "FINAL_BLASTERS") {
+    turnTimer--;
+    if (turnTimer <= 0) {
+      enterPlayerMenu("* サンズは いきを きらしている。");
+      return;
+    }
+    if (turnTimer % 18 === 0) {
+      finalWheelAngle += 0.45;
+      const dist = 125;
+      const bx = 320 + Math.cos(finalWheelAngle) * dist;
+      const by = 285 + Math.sin(finalWheelAngle) * dist;
+      spawnBlaster(bx, by, bx, by, finalWheelAngle + Math.PI, 28, 12, 26);
     }
   }
 
@@ -1055,21 +1050,31 @@ function draw() {
 
   if (gameState === "TITLE") {
     ctx.fillStyle = "#ffffff";
-    ctx.font = 'bold 48px "MS Gothic", monospace';
-    ctx.fillText("UNDERTALE", 195, 110);
+    ctx.font = 'bold 54px "MS Gothic", monospace';
+    ctx.fillText("UNDERTALE", 175, 70);
 
-    drawPixelBox(140, 210, 360, 140);
-    ctx.font = 'bold 20px "MS Gothic", monospace';
+    drawPixelBox(110, 180, 420, 175);
+    ctx.font = 'bold 22px "MS Gothic", monospace';
     ctx.fillStyle = "#ffffff";
-    ctx.fillText("Chara      LV 19      99:59", 170, 235);
-    ctx.fillText("さいごの かいろう", 170, 270);
-    ctx.fillStyle = "#ffff00";
-    ctx.fillText("▶ [Z] または [Enter] で はじめる", 165, 315);
+    ctx.fillText(`${playerName}       LV 19       99:59`, 140, 205);
+    ctx.fillText("さいごの かいろう", 140, 248);
+
+    ctx.fillStyle = titleOption === 0 ? "#ffff00" : "#ffffff";
+    ctx.fillText("コンティニュー", 160, 308);
+    if (titleOption === 0) drawHeart(142, 318, "#ff0000", 12);
+
+    ctx.fillStyle = titleOption === 1 ? "#ffff00" : "#ffffff";
+    ctx.fillText("リセット", 370, 308);
+    if (titleOption === 1) drawHeart(352, 318, "#ff0000", 12);
+
+    ctx.fillStyle = "#777777";
+    ctx.font = 'bold 15px "MS Gothic", monospace';
+    ctx.fillText("[Z] または [Enter] で けってい", 205, 405);
     return;
   }
 
   if (gameState === "OVERWORLD") {
-    drawPixelRect(0, 0, 640, 210, "#332200");
+    drawPixelRect(0, 0, 640, 210, "#2b1d00");
     drawPixelRect(0, 210, 640, 170, "#d49b27");
 
     for (let x = 60; x < 600; x += 160) {
@@ -1187,7 +1192,6 @@ function draw() {
 
   drawPixelCommandButtons(selectedBtn, gameState === "MENU");
 
-  // 後半戦の暗転テレポート演出（画面が一瞬真っ暗になる）
   if (blackoutTimer > 0) {
     drawPixelRect(0, 0, 640, 480, "#000000");
   }
