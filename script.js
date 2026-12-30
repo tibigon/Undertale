@@ -3,272 +3,247 @@ const ctx = canvas.getContext("2d");
 ctx.imageSmoothingEnabled = false;
 
 // ==========================================
-// 1. 高音質ミキサー搭載サウンドエンジン（音被り完全解消）
+// 1. オーディオ＆BGM管理（AudioCleaner_Download_MEGALOVANIA.mp3）
 // ==========================================
-const Assets = {
-  audioCtx: null,
-  bgmGain: null,
+const Sound = {
+  ctx: null,
   seGain: null,
-  delayNode: null,
+  bgm: new Audio("AudioCleaner_Download_MEGALOVANIA.mp3"),
 
-  unlockAudio() {
-    if (!this.audioCtx) {
-      this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  init() {
+    this.bgm.loop = true;
+    this.bgm.volume = 0.65;
 
-      // BGM用チャンネル（少し奥に配置して効果音と分離）
-      this.bgmGain = this.audioCtx.createGain();
-      this.bgmGain.gain.value = 0.26;
-      this.bgmGain.connect(this.audioCtx.destination);
-
-      // 効果音用チャンネル（手前でクリアに鳴る）
-      this.seGain = this.audioCtx.createGain();
-      this.seGain.gain.value = 0.36;
-      this.seGain.connect(this.audioCtx.destination);
-
-      // BGMリード用の空間エコー（ディレイ）
-      this.delayNode = this.audioCtx.createDelay();
-      this.delayNode.delayTime.value = 0.18;
-      const feedback = this.audioCtx.createGain();
-      feedback.gain.value = 0.22;
-      this.delayNode.connect(feedback);
-      feedback.connect(this.delayNode);
-      this.delayNode.connect(this.bgmGain);
+    if (!this.ctx) {
+      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      this.seGain = this.ctx.createGain();
+      this.seGain.gain.value = 0.35;
+      this.seGain.connect(this.ctx.destination);
     }
-    if (this.audioCtx.state === "suspended") {
-      this.audioCtx.resume();
+    if (this.ctx.state === "suspended") {
+      this.ctx.resume();
     }
   },
 
-  // 効果音（BGMと別チャンネル＆別音色で音被りゼロ）
-  playSE(key, freq = 440, type = "square", duration = 0.05) {
-    if (!this.audioCtx) return;
-    const now = this.audioCtx.currentTime;
-    const osc = this.audioCtx.createOscillator();
-    const gain = this.audioCtx.createGain();
+  playBGM() {
+    this.bgm.play().catch((e) => console.log("BGM再生待機:", e));
+  },
 
-    if (key === "move") {
+  stopBGM() {
+    this.bgm.pause();
+    this.bgm.currentTime = 0;
+  },
+
+  playSE(type) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    if (type === "move") {
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(540, now);
-      gain.gain.setValueAtTime(0.16, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
-      duration = 0.032;
-    } else if (key === "select") {
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(720, now);
-      osc.frequency.setValueAtTime(1080, now + 0.03);
+      osc.frequency.setValueAtTime(520, now);
       gain.gain.setValueAtTime(0.18, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
-      duration = 0.075;
-    } else if (key === "sans_voice") {
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+      osc.connect(gain); gain.connect(this.seGain);
+      osc.start(now); osc.stop(now + 0.032);
+    } else if (type === "select") {
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(96 + Math.random() * 10, now);
-      gain.gain.setValueAtTime(0.24, now);
+      osc.frequency.setValueAtTime(700, now);
+      osc.frequency.setValueAtTime(1050, now + 0.03);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+      osc.connect(gain); gain.connect(this.seGain);
+      osc.start(now); osc.stop(now + 0.075);
+    } else if (type === "sans_voice") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(95 + Math.random() * 12, now);
+      gain.gain.setValueAtTime(0.25, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
-      duration = 0.042;
-    } else if (key === "heal") {
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(523.25, now);
-      osc.frequency.setValueAtTime(659.25, now + 0.06);
-      osc.frequency.setValueAtTime(783.99, now + 0.12);
-      osc.frequency.setValueAtTime(1046.50, now + 0.18);
-      gain.gain.setValueAtTime(0.22, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-      duration = 0.32;
-    } else if (key === "blaster") {
+      osc.connect(gain); gain.connect(this.seGain);
+      osc.start(now); osc.stop(now + 0.042);
+    } else if (type === "slam") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(28, now + 0.25);
+      gain.gain.setValueAtTime(0.35, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.connect(gain); gain.connect(this.seGain);
+      osc.start(now); osc.stop(now + 0.25);
+    } else if (type === "charge") {
       osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(36, now + duration);
-      gain.gain.setValueAtTime(0.28, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-    } else if (key === "hurt") {
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(920, now + 0.42);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+      osc.connect(gain); gain.connect(this.seGain);
+      osc.start(now); osc.stop(now + 0.42);
+    } else if (type === "fire") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.exponentialRampToValueAtTime(36, now + 0.4);
+      gain.gain.setValueAtTime(0.32, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+      osc.connect(gain); gain.connect(this.seGain);
+      osc.start(now); osc.stop(now + 0.4);
+    } else if (type === "hurt") {
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(125, now);
       osc.frequency.linearRampToValueAtTime(65, now + 0.045);
-      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.setValueAtTime(0.18, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
-      duration = 0.045;
-    } else if (key === "slash") {
+      osc.connect(gain); gain.connect(this.seGain);
+      osc.start(now); osc.stop(now + 0.045);
+    } else if (type === "slash") {
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(1400, now);
       osc.frequency.exponentialRampToValueAtTime(110, now + 0.18);
-      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.setValueAtTime(0.24, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-      duration = 0.18;
-    } else {
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(0.14, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-    }
-
-    osc.connect(gain);
-    gain.connect(this.seGain);
-    osc.start(now);
-    osc.stop(now + duration);
-  },
-
-  playBgmLead(freq, duration, useEcho = true) {
-    if (!this.audioCtx || freq <= 0) return;
-    const now = this.audioCtx.currentTime;
-    const osc = this.audioCtx.createOscillator();
-    const filter = this.audioCtx.createBiquadFilter();
-    const gain = this.audioCtx.createGain();
-
-    osc.type = "sawtooth";
-    osc.frequency.setValueAtTime(freq, now);
-
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(2200, now);
-
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.14, now + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.bgmGain);
-    if (useEcho) gain.connect(this.delayNode);
-
-    osc.start(now);
-    osc.stop(now + duration);
-  },
-
-  playBgmBass(freq, duration) {
-    if (!this.audioCtx || freq <= 0) return;
-    const now = this.audioCtx.currentTime;
-    const osc = this.audioCtx.createOscillator();
-    const filter = this.audioCtx.createBiquadFilter();
-    const gain = this.audioCtx.createGain();
-
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(freq, now);
-
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(450, now);
-
-    gain.gain.setValueAtTime(0.26, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.bgmGain);
-    osc.start(now);
-    osc.stop(now + duration);
-  },
-
-  playDrum(type) {
-    if (!this.audioCtx) return;
-    const now = this.audioCtx.currentTime;
-    if (type === "kick") {
-      const osc = this.audioCtx.createOscillator();
-      const gain = this.audioCtx.createGain();
+      osc.connect(gain); gain.connect(this.seGain);
+      osc.start(now); osc.stop(now + 0.18);
+    } else if (type === "heal") {
       osc.type = "sine";
-      osc.frequency.setValueAtTime(130, now);
-      osc.frequency.exponentialRampToValueAtTime(32, now + 0.09);
-      gain.gain.setValueAtTime(0.32, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-      osc.connect(gain);
-      gain.connect(this.bgmGain);
-      osc.start(now);
-      osc.stop(now + 0.09);
-    } else if (type === "snare") {
-      const bufSize = this.audioCtx.sampleRate * 0.09;
-      const buf = this.audioCtx.createBuffer(1, bufSize, this.audioCtx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
-      const noise = this.audioCtx.createBufferSource();
-      noise.buffer = buf;
-
-      const filter = this.audioCtx.createBiquadFilter();
-      filter.type = "highpass";
-      filter.frequency.value = 800;
-
-      const gain = this.audioCtx.createGain();
-      gain.gain.setValueAtTime(0.14, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-
-      noise.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.bgmGain);
-      noise.start(now);
+      osc.frequency.setValueAtTime(523, now);
+      osc.frequency.setValueAtTime(659, now + 0.06);
+      osc.frequency.setValueAtTime(784, now + 0.12);
+      osc.frequency.setValueAtTime(1046, now + 0.18);
+      gain.gain.setValueAtTime(0.24, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      osc.connect(gain); gain.connect(this.seGain);
+      osc.start(now); osc.stop(now + 0.32);
     }
-  },
-
-  playBGM() { startFullMegalovania(); },
-  stopBGM() { stopFullMegalovania(); }
+  }
 };
 
 // ==========================================
-// 2. フル展開アレンジ版 Megalovania（イントロ→Aメロ→ハモリ→サビ）
+// 2. 本家準拠・高精細サンズドット絵（34x44高密度）
 // ==========================================
-let bgmTimer = null;
-let bgmStep = 0;
+const sansHeadArt = [
+  "............BBBBBBBBBB............",
+  ".........BBBWWWWWWWWWWBBB.........",
+  ".......BBWWWWWWWWWWWWWWWWBB.......",
+  "......BWWWWWWWWWWWWWWWWWWWWB......",
+  ".....BWWWWWWWWWWWWWWWWWWWWWWB.....",
+  "....BWWWWWWWWWWWWWWWWWWWWWWWWB....",
+  "....BWWWWBBBBBBWWWWBBBBBBWWWWB....",
+  "....BWWWBBBBBBBBWWBBBBBBBBWWWB....",
+  "....BWWWBBBWWBBBWWBBBWWBBBWWWB....",
+  "....BWWWBBBBBBBBWWBBBBBBBBWWWB....",
+  "....BWWWWBBBBBBWWWWBBBBBBWWWWB....",
+  "....BWWWWWWWWWWBBBBWWWWWWWWWWB....",
+  "...BWWWWWWWWWWWBBBBWWWWWWWWWWWB...",
+  "...BWWBBWWWWWWWWWWWWWWWWWWBBWWB...",
+  "...BWWBBBWWWWWWWWWWWWWWWWBBBWWB...",
+  "....BWWBBBBBBBBBBBBBBBBBBBBWWB....",
+  ".....BBWWBWWBWWBWWBWWBWWBWWBB.....",
+  "......BBWWBWWBWWBWWBWWBWWBB.......",
+  "........BBBWWWWWWWWWWWWBBB........",
+  "..........BBBBBBBBBBBBBB.........."
+];
 
-function startFullMegalovania() {
-  if (bgmTimer) return;
+const sansBodyArt = [
+  "........BBBBBBBBBBBBBBBBBB........",
+  ".....BBBWWWWWWWWBBBBWWWWWWBBB.....",
+  "....BWWWWBBBBWWWWWWWWWWWWBBBBW....",
+  "...BWWWWB....BWWWWBBWWWWB....BW...",
+  "..BWWWWB.....BWWWWWWWWWWB.....BW..",
+  ".BWWWWB......BWWWWBBWWWWB......BW.",
+  ".BWWWWB......BWWWWWWWWWWB......BW.",
+  ".BWWWWB...BBBWWWWWWWWWWWWBBB...BW.",
+  ".BWWWWB..BWWBWWWWWWWWWWWWBWWB..BW.",
+  "..BWWWWBBWWWBWWWWWWWWWWWWBWWWBBW..",
+  "...BWWWWWWWWBBBBBBBBBBBBBBWWWWB...",
+  "....BBBBBBBBBBBBBBBBBBBBBBBBBB....",
+  "......BWWWWWWWWWWBBBBWWWWWWB......",
+  "......BWWWWWWWWWWBBBBWWWWWWB......",
+  "......BWWWWWWWWWWB..BWWWWWWB......",
+  ".......BBBBBBBBBB....BBBBBB.......",
+  "......BWWWWWWWWB......BWWWWWB.....",
+  ".....BWWWWWWWWWWB....BWWWWWWWB....",
+  ".....BBBBBBBBBBBB....BBBBBBBBB...."
+];
 
-  const partA = [
-    293.66, 293.66, 587.33, 0, 440.00, 0, 0, 415.30, 0, 392.00, 0, 349.23, 293.66, 349.23, 392.00, 0,
-    261.63, 261.63, 587.33, 0, 440.00, 0, 0, 415.30, 0, 392.00, 0, 349.23, 293.66, 349.23, 392.00, 0,
-    246.94, 246.94, 587.33, 0, 440.00, 0, 0, 415.30, 0, 392.00, 0, 349.23, 293.66, 349.23, 392.00, 0,
-    233.08, 233.08, 587.33, 0, 440.00, 0, 0, 415.30, 0, 392.00, 0, 349.23, 293.66, 349.23, 392.00, 0
-  ];
+let sansXOffset = 0;
+let sansYOffset = 0;
+let sansFaceMode = "NORMAL"; // NORMAL, DARK, GLOW, SLEEP, TIRED
+let isSansSleeping = false;
+let sansVisible = true;
+let globalFrame = 0;
 
-  const partB = [
-    698.46, 0, 698.46, 0, 698.46, 0, 698.46, 0, 659.25, 0, 659.25, 0, 587.33, 0, 0, 0,
-    698.46, 0, 698.46, 0, 698.46, 0, 783.99, 0, 880.00, 0, 783.99, 0, 698.46, 0, 587.33, 0,
-    698.46, 0, 698.46, 0, 698.46, 0, 783.99, 0, 880.00, 0, 1046.50, 0, 880.00, 0, 783.99, 0,
-    659.25, 0, 659.25, 0, 659.25, 0, 587.33, 0, 523.25, 0, 587.33, 0, 659.25, 0, 0, 0
-  ];
-
-  const bassLine = [
-    73.42, 0, 73.42, 73.42, 0, 73.42, 0, 73.42, 73.42, 0, 73.42, 0, 73.42, 0, 73.42, 73.42,
-    65.41, 0, 65.41, 65.41, 0, 65.41, 0, 65.41, 65.41, 0, 65.41, 0, 65.41, 0, 65.41, 65.41,
-    61.74, 0, 61.74, 61.74, 0, 61.74, 0, 61.74, 61.74, 0, 61.74, 0, 61.74, 0, 61.74, 61.74,
-    58.27, 0, 58.27, 58.27, 0, 58.27, 0, 58.27, 58.27, 0, 58.27, 0, 58.27, 0, 58.27, 58.27
-  ];
-
-  bgmStep = 0;
-  bgmTimer = setInterval(() => {
-    if (gameState === "GAMEOVER" || isSansSleeping || !Assets.audioCtx) return;
-
-    const section = Math.floor(bgmStep / 64) % 4;
-    const step = bgmStep % 64;
-
-    if (section === 0) {
-      if (partA[step] > 0) Assets.playBgmLead(partA[step], 0.14, true);
-    } else if (section === 1 || section === 2) {
-      if (partA[step] > 0) Assets.playBgmLead(partA[step], 0.13, true);
-      if (section === 2 && partA[step] > 0) Assets.playBgmLead(partA[step] * 2, 0.11, false);
-      if (bassLine[step] > 0) Assets.playBgmBass(bassLine[step], 0.14);
-      if (step % 4 === 0) Assets.playDrum("kick");
-      if (step % 8 === 4) Assets.playDrum("snare");
-    } else {
-      if (partB[step] > 0) Assets.playBgmLead(partB[step], 0.22, true);
-      if (bassLine[step] > 0) Assets.playBgmBass(bassLine[step], 0.14);
-      if (step % 4 === 0) Assets.playDrum("kick");
-      if (step % 8 === 4) Assets.playDrum("snare");
-    }
-
-    bgmStep++;
-  }, 122);
-}
-
-function stopFullMegalovania() {
-  if (bgmTimer) {
-    clearInterval(bgmTimer);
-    bgmTimer = null;
-  }
-}
-
-// ==========================================
-// 3. 完全ピクセル統一描画ヘルパー
-// ==========================================
 function drawPixelRect(x, y, w, h, color) {
   ctx.fillStyle = color;
   ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 }
 
+function drawSansMain(cx, cy) {
+  if (!sansVisible) return;
+
+  const p = 3;
+  const baseX = Math.round(cx - 51 + sansXOffset);
+  const baseY = Math.round(cy + sansYOffset);
+
+  const speed = isSansSleeping ? 0.03 : 0.09;
+  const bodyBobY = gameState === "GAMEOVER" ? 0 : Math.round(Math.sin(globalFrame * speed) * 2);
+  const headBobY = gameState === "GAMEOVER" ? 0 : Math.round(Math.sin(globalFrame * speed - 0.5) * 3);
+  const headBobX = gameState === "GAMEOVER" ? 0 : Math.round(Math.cos(globalFrame * (speed * 0.5)) * 1);
+
+  // 胴体（フードの丸み・ポケットに手を突っ込んだ立ち姿）
+  for (let r = 0; r < sansBodyArt.length; r++) {
+    for (let c = 0; c < sansBodyArt[r].length; c++) {
+      const ch = sansBodyArt[r][c];
+      if (ch === ".") continue;
+      drawPixelRect(baseX + c * p, baseY + 54 + r * p + bodyBobY, p, p, ch === "W" ? "#ffffff" : "#000000");
+    }
+  }
+
+  // 頭部
+  for (let r = 0; r < sansHeadArt.length; r++) {
+    for (let c = 0; c < sansHeadArt[r].length; c++) {
+      const ch = sansHeadArt[r][c];
+      if (ch === ".") continue;
+
+      let fill = ch === "W" ? "#ffffff" : "#000000";
+
+      // 瞳（左目 c=11..12, 右目 c=21..22, 行 r=8）
+      const isLeftPupil = r === 8 && (c === 11 || c === 12);
+      const isRightPupil = r === 8 && (c === 21 || c === 22);
+
+      if (isLeftPupil || isRightPupil) {
+        if (sansFaceMode === "DARK" || sansFaceMode === "SLEEP") {
+          fill = "#000000";
+        } else if (sansFaceMode === "GLOW" && isRightPupil) {
+          fill = Math.floor(globalFrame / 3) % 2 === 0 ? "#00ffff" : "#ffff00";
+        }
+      }
+
+      // 居眠り時の閉じた目
+      if (sansFaceMode === "SLEEP" && r === 8 && ((c >= 8 && c <= 14) || (c >= 19 && c <= 25))) {
+        fill = "#ffffff";
+      }
+
+      drawPixelRect(baseX + c * p + headBobX, baseY + r * p + headBobY, p, p, fill);
+    }
+  }
+
+  // 後半〜最終ターンの汗エフェクト
+  if (sansFaceMode === "TIRED" || isSansSleeping) {
+    const sweatY = (globalFrame % 30) * 0.4;
+    drawPixelRect(baseX + 18, baseY + 22 + sweatY, 3, 6, "#ffffff");
+    drawPixelRect(baseX + 82, baseY + 26 + sweatY, 3, 6, "#ffffff");
+  }
+
+  if (isSansSleeping) {
+    ctx.fillStyle = "#ffffff";
+    ctx.font = 'bold 18px "MS Gothic", monospace';
+    const zY = Math.round(Math.sin(globalFrame * 0.05) * 4);
+    ctx.fillText("Zzz...", baseX + 105, baseY + 8 + zY);
+  }
+}
+
+// ==========================================
+// 3. UI・吹き出し・骨罠付きコマンドボタン描画
+// ==========================================
 function drawPixelBox(x, y, w, h) {
   const rx = Math.round(x);
   const ry = Math.round(y);
@@ -290,12 +265,24 @@ function drawPixelSpeechBubble(x, y, w, h, text) {
   drawPixelRect(rx - 12, ry + 28, 4, 4, "#ffffff");
 
   ctx.fillStyle = "#000000";
-  ctx.font = 'bold 16px "MS Gothic", monospace';
+  ctx.font = 'bold 15px "MS Gothic", monospace';
   ctx.textBaseline = "top";
   text.split("\n").forEach((line, i) => {
-    ctx.fillText(line, rx + 14, ry + 12 + i * 21);
+    ctx.fillText(line, rx + 12, ry + 12 + i * 20);
   });
 }
+
+function drawHeart(cx, cy, color, size = 12) {
+  const x = Math.round(cx - size / 2);
+  const y = Math.round(cy - size / 2);
+  drawPixelRect(x + 2, y, 3, 3, color);
+  drawPixelRect(x + size - 5, y, 3, 3, color);
+  drawPixelRect(x, y + 2, size, 5, color);
+  drawPixelRect(x + 2, y + 7, size - 4, 3, color);
+  drawPixelRect(x + 4, y + 10, size - 8, 2, color);
+}
+
+let menuBoneTrapActive = false; // 後半戦：メニューボタンに骨が生える罠
 
 function drawPixelCommandButtons(selectedIndex, showHeartCursor) {
   const labels = ["たたかう", "こうどう", "アイテム", "みのがす"];
@@ -325,6 +312,16 @@ function drawPixelCommandButtons(selectedIndex, showHeartCursor) {
     ctx.font = 'bold 19px "MS Gothic", monospace';
     ctx.textBaseline = "top";
     ctx.fillText(labels[i], bx + 28, y + 11);
+
+    // 後半戦のメニュー骨罠（『アイテム』と『みのがす』ボタンの上に骨が生える）
+    if (menuBoneTrapActive && (i === 2 || i === 3)) {
+      for (let k = 0; k < 5; k++) {
+        const boneX = bx + 10 + k * 20;
+        drawPixelRect(boneX, y - 10, 6, 30, "#ffffff");
+        drawPixelRect(boneX - 2, y - 10, 10, 4, "#ffffff");
+        drawPixelRect(boneX - 2, y + 16, 10, 4, "#ffffff");
+      }
+    }
   }
 }
 
@@ -348,127 +345,16 @@ function drawCommandIcon(type, x, y, color) {
     }
   }
 }
-
-function drawHeart(cx, cy, color, size = 12) {
-  const x = Math.round(cx - size / 2);
-  const y = Math.round(cy - size / 2);
-  drawPixelRect(x + 2, y, 3, 3, color);
-  drawPixelRect(x + size - 5, y, 3, 3, color);
-  drawPixelRect(x, y + 2, size, 5, color);
-  drawPixelRect(x + 2, y + 7, size - 4, 3, color);
-  drawPixelRect(x + 4, y + 10, size - 8, 2, color);
-}
 // ==========================================
-// 4. 高精細モノクロサンズ描画（本家スプライト完全準拠）
+// 4. 送られた画像準拠・ガスターブラスター描画＆レーザー
 // ==========================================
-const sansHeadMap = [
-  "..........BBBBBBBBBB..........",
-  "........BBWWWWWWWWWWBB........",
-  "......BBWWWWWWWWWWWWWWBB......",
-  ".....BWWWWWWWWWWWWWWWWWWB.....",
-  "....BWWWWWWWWWWWWWWWWWWWWB....",
-  "....BWWWWWWWWWWWWWWWWWWWWB....",
-  "....BWWBBBBBBWWWWBBBBBBWWB....",
-  "....BWWBBWWBBWWWWBBWWBBWWB....",
-  "....BWWBBBBBBWWWWBBBBBBWWB....",
-  "....BWWWWWWWWBBBBWWWWWWWWB....",
-  "...BWWWWWWWWWBBBBWWWWWWWWWB...",
-  "...BWWBWWWWWWWWWWWWWWWWBWWB...",
-  "....BWWBBBBBBBBBBBBBBBBWWB....",
-  ".....BBWWBWWBWWBWWBWWBWBB.....",
-  ".......BBWWWWWWWWWWWWBB.......",
-  ".........BBBBBBBBBBBB........."
-];
+const blasterImg = new Image();
+blasterImg.src = "blaster.png"; // もし同フォルダにblaster.pngを置けば画像優先で表示
 
-const sansBodyMap = [
-  "......BBBBBBBBBBBBBBBBBB......",
-  "....BBWWWWWWWWBBBBWWWWWWBB....",
-  "...BWWBBBBWWWWWWWWWWWWBBBBW...",
-  "..BWWB....BWWWBWWBWWWB....BW..",
-  ".BWWB.....BWWWWWWWWWWB.....BW.",
-  ".BWWB.....BWWWBWWBWWWB.....BW.",
-  ".BWWB.....BWWWWWWWWWWB.....BW.",
-  "..BWWB....BWWWBWWBWWWB....BW..",
-  "...BWWBBBBWWWWWWWWWWWWBBBBW...",
-  "....BBBBBBBBBBBBBBBBBBBBBB....",
-  ".....BWWWWWWWWBBBBWWWWWWB.....",
-  ".....BWWWWWWWWBBBBWWWWWWB.....",
-  ".....BWWWWWWWWB..BWWWWWWB.....",
-  "......BBBBBBBB....BBBBBB......",
-  ".....BWWWWWWB......BWWWWWB....",
-  "....BWWWWWWWWB....BWWWWWWWB...",
-  "....BBBBBBBBBB....BBBBBBBBB..."
-];
-
-let sansXOffset = 0;
-let sansYOffset = 0;
-let sansFaceMode = "NORMAL"; // NORMAL, DARK, GLOW, SLEEP
-let isSansSleeping = false;
-let sansVisible = true;
-let globalFrame = 0;
-
-function drawSansMain(cx, cy) {
-  if (!sansVisible) return;
-
-  const p = 3; // 3pxドット単位（640x480等倍で本家と同じ緻密なサイズ）
-  const baseX = Math.round(cx - 45 + sansXOffset);
-  const baseY = Math.round(cy + sansYOffset);
-
-  const speed = isSansSleeping ? 0.03 : 0.09;
-  const bodyBobY = gameState === "GAMEOVER" ? 0 : Math.round(Math.sin(globalFrame * speed) * 2);
-  const headBobY = gameState === "GAMEOVER" ? 0 : Math.round(Math.sin(globalFrame * speed - 0.5) * 3);
-  const headBobX = gameState === "GAMEOVER" ? 0 : Math.round(Math.cos(globalFrame * (speed * 0.5)) * 1);
-
-  // 1. 胴体
-  for (let r = 0; r < sansBodyMap.length; r++) {
-    for (let c = 0; c < sansBodyMap[r].length; c++) {
-      const ch = sansBodyMap[r][c];
-      if (ch === ".") continue;
-      drawPixelRect(baseX + c * p, baseY + 45 + r * p + bodyBobY, p, p, ch === "W" ? "#ffffff" : "#000000");
-    }
-  }
-
-  // 2. 頭部
-  for (let r = 0; r < sansHeadMap.length; r++) {
-    for (let c = 0; c < sansHeadMap[r].length; c++) {
-      const ch = sansHeadMap[r][c];
-      if (ch === ".") continue;
-
-      let fill = ch === "W" ? "#ffffff" : "#000000";
-      const isLeftPupil = r === 7 && (c === 9 || c === 10);
-      const isRightPupil = r === 7 && (c === 19 || c === 20);
-
-      if (isLeftPupil || isRightPupil) {
-        if (sansFaceMode === "DARK" || sansFaceMode === "SLEEP") {
-          fill = "#000000";
-        } else if (sansFaceMode === "GLOW" && isRightPupil) {
-          fill = Math.floor(globalFrame / 3) % 2 === 0 ? "#00ffff" : "#ffff00";
-        }
-      }
-
-      if (sansFaceMode === "SLEEP" && r === 7 && ((c >= 7 && c <= 12) || (c >= 17 && c <= 22))) {
-        fill = "#ffffff";
-      }
-
-      drawPixelRect(baseX + c * p + headBobX, baseY + r * p + headBobY, p, p, fill);
-    }
-  }
-
-  if (isSansSleeping) {
-    ctx.fillStyle = "#ffffff";
-    ctx.font = 'bold 18px "MS Gothic", monospace';
-    const zY = Math.round(Math.sin(globalFrame * 0.05) * 4);
-    ctx.fillText("Zzz...", baseX + 95, baseY + 10 + zY);
-  }
-}
-
-// ==========================================
-// 5. ガスターブラスター（完全ピクセル描画）
-// ==========================================
 let blasters = [];
 
-function spawnBlaster(sx, sy, tx, ty, angle, delay = 42, duration = 22, beamW = 34) {
-  Assets.playSE("blaster", 320, "sawtooth", 0.35);
+function spawnBlaster(sx, sy, tx, ty, angle, delay = 42, duration = 22, beamW = 36) {
+  Sound.playSE("charge");
   blasters.push({
     x: sx, y: sy, tx: tx, ty: ty,
     angle: angle, timer: 0, delay: delay, duration: duration,
@@ -486,9 +372,9 @@ function updateBlasters() {
     if (gb.timer > gb.delay && gb.timer <= gb.delay + gb.duration) {
       if (!gb.fired) {
         gb.fired = true;
-        Assets.playSE("blaster", 110, "sawtooth", 0.4);
-        gb.tx -= Math.cos(gb.angle) * 14;
-        gb.ty -= Math.sin(gb.angle) * 14;
+        Sound.playSE("fire");
+        gb.tx -= Math.cos(gb.angle) * 16;
+        gb.ty -= Math.sin(gb.angle) * 16;
       }
 
       boxShakeX = Math.round((Math.random() - 0.5) * 8);
@@ -512,44 +398,134 @@ function updateBlasters() {
   }
 }
 
+// 送られた画像のブラスター形状（額の中央スリット・鼻腔・吊り上がった眼窩・反り上がった頬角・ギザギザの牙）を描画
+function drawBlasterSkull(jawOpen, isCharging) {
+  ctx.save();
+  // 発射方向(右向き=0rad)に合わせるため -90度回転して正面頭蓋骨を描画
+  ctx.rotate(-Math.PI / 2);
+
+  // 1. 下顎（発射時に大きく下に開く）
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.moveTo(-14, 10 + jawOpen);
+  ctx.lineTo(-9, 24 + jawOpen);
+  ctx.lineTo(9, 24 + jawOpen);
+  ctx.lineTo(14, 10 + jawOpen);
+  ctx.lineTo(8, 14 + jawOpen);
+  ctx.lineTo(4, 10 + jawOpen);
+  ctx.lineTo(0, 14 + jawOpen);
+  ctx.lineTo(-4, 10 + jawOpen);
+  ctx.lineTo(-8, 14 + jawOpen);
+  ctx.closePath();
+  ctx.fill();
+
+  // 2. 上顎・頭蓋骨本体（画像の輪郭を忠実に再現）
+  ctx.beginPath();
+  ctx.moveTo(0, -28); // 頭頂部の尖り
+  ctx.lineTo(9, -18);
+  ctx.lineTo(17, -23); // 右上の角
+  ctx.lineTo(15, -14);
+  ctx.lineTo(22, -4); // 右側頭部の膨らみ
+  ctx.lineTo(18, 6);
+  ctx.lineTo(27, 8); // 右頬の外反り角
+  ctx.lineTo(16, 15);
+  ctx.lineTo(12, 11); // ギザギザの牙
+  ctx.lineTo(8, 17);
+  ctx.lineTo(4, 11);
+  ctx.lineTo(0, 15);
+  ctx.lineTo(-4, 11);
+  ctx.lineTo(-8, 17);
+  ctx.lineTo(-12, 11);
+  ctx.lineTo(-16, 15);
+  ctx.lineTo(-27, 8); // 左頬の外反り角
+  ctx.lineTo(-18, 6);
+  ctx.lineTo(-22, -4); // 左側頭部の膨らみ
+  ctx.lineTo(-15, -14);
+  ctx.lineTo(-17, -23); // 左上の角
+  ctx.lineTo(-9, -18);
+  ctx.closePath();
+  ctx.fill();
+
+  // 3. 額の中央の縦スリット＆スペード型の鼻腔（画像の黒い特徴パーツ）
+  ctx.fillStyle = "#000000";
+  ctx.beginPath();
+  ctx.moveTo(0, -16);
+  ctx.lineTo(2, -13);
+  ctx.lineTo(1.5, 0);
+  ctx.lineTo(5, 5);
+  ctx.lineTo(0, 8);
+  ctx.lineTo(-5, 5);
+  ctx.lineTo(-1.5, 0);
+  ctx.lineTo(-2, -13);
+  ctx.closePath();
+  ctx.fill();
+
+  // 4. 左右の大きな黒い眼窩
+  ctx.beginPath();
+  ctx.ellipse(-10, -2, 4.5, 7.5, -0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(10, -2, 4.5, 7.5, 0.25, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 5. 眼窩の中の白い瞳＆黒目（チャージ中は水色に光る）
+  ctx.fillStyle = isCharging ? "#00ffff" : "#ffffff";
+  ctx.beginPath();
+  ctx.ellipse(-9.5, -1, 2.3, 3.8, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(9.5, -1, 2.3, 3.8, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(-10, -2, 1.5, 1.5);
+  ctx.fillRect(9, -2, 1.5, 1.5);
+
+  ctx.restore();
+}
+
 function drawBlasters() {
   for (let gb of blasters) {
     ctx.save();
     ctx.translate(Math.round(gb.x), Math.round(gb.y));
     ctx.rotate(gb.angle);
 
-    let jawOpen = (gb.timer > gb.delay - 12 && gb.timer <= gb.delay + gb.duration) ? 10 : 0;
+    let jawOpen = (gb.timer > gb.delay - 12 && gb.timer <= gb.delay + gb.duration) ? 9 : 0;
 
+    // 極太レーザー照射
     if (gb.timer > gb.delay && gb.timer <= gb.delay + gb.duration) {
       const progress = (gb.timer - gb.delay) / gb.duration;
-      const pulse = Math.round(Math.sin(gb.timer * 1.8) * 4);
-      const outerW = Math.round((gb.beamWidth + 10 + pulse) * (1 - progress * 0.35));
-      const innerW = Math.round((gb.beamWidth - 4 + pulse) * (1 - progress * 0.35));
+      const pulse = Math.round(Math.sin(gb.timer * 1.8) * 5);
+      const outerW = Math.round((gb.beamWidth + 14 + pulse) * (1 - progress * 0.35));
+      const innerW = Math.round((gb.beamWidth - 2 + pulse) * (1 - progress * 0.35));
 
-      ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
-      ctx.fillRect(16, -outerW / 2, 650, outerW);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.38)";
+      ctx.fillRect(14, -outerW / 2, 650, outerW);
       ctx.fillStyle = "#ffffff";
-      ctx.fillRect(16, -innerW / 2, 650, innerW);
+      ctx.fillRect(14, -innerW / 2, 650, innerW);
+    } else if (gb.timer <= gb.delay) {
+      // 発射前の薄いガイドライン
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(16, 0);
+      ctx.lineTo(650, 0);
+      ctx.stroke();
+      ctx.setLineDash([]);
     }
 
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(-20, -16 - jawOpen * 0.4, 34, 12);
-    ctx.fillRect(14, -12 - jawOpen * 0.5, 10, 8);
-    ctx.fillRect(-20, 4 + jawOpen * 0.4, 34, 12);
-    ctx.fillRect(14, 4 + jawOpen * 0.5, 10, 8);
-    ctx.fillRect(-26, -15, 6, 5);
-    ctx.fillRect(-26, 10, 6, 5);
-
-    ctx.fillStyle = gb.timer > gb.delay - 15 ? "#00ffff" : "#000000";
-    ctx.fillRect(2, -11 - jawOpen * 0.4, 8, 5);
-    ctx.fillRect(2, 6 + jawOpen * 0.4, 8, 5);
+    if (blasterImg.complete && blasterImg.naturalWidth > 0) {
+      ctx.drawImage(blasterImg, -28, -28, 56, 56);
+    } else {
+      drawBlasterSkull(jawOpen, gb.timer > gb.delay - 15);
+    }
 
     ctx.restore();
   }
 }
 
 // ==========================================
-// 6. ゲーム全体の進行（タイトル → 回廊 → バトル）
+// 5. バトル進行・本家セリフ・テレポート攻撃・みのがす罠
 // ==========================================
 let gameState = "TITLE";
 let playerName = "Chara";
@@ -557,6 +533,8 @@ let selectedBtn = 0;
 let turnCount = 0;
 let turnTimer = 0;
 let krTimer = 0;
+let blackoutTimer = 0; // 後半戦の暗転テレポート演出用
+let mercyTrapTriggered = false;
 
 const box = { x: 36, y: 215, w: 568, h: 140 };
 let boxShakeX = 0;
@@ -586,12 +564,14 @@ let popupTimer = 0;
 let attackBarX = 50;
 let slashTimer = 0;
 
+// 最後の回廊探索用
 const owPlayer = { x: 80, y: 260 };
 const owSans = { x: 480, y: 255 };
 let owTalking = false;
 let owStep = 0;
 const owScripts = [
   "……やっと きたな。",
+  "おまえは これまで たくさんの\nEXP を かせいできた。",
   "……きょうは いい てんきだな。\nとりたちは うたい はなは さきほこる……",
   "こんな ひには おまえみたいな ヤツは……\nじごくで もえて しまえば いい。"
 ];
@@ -622,9 +602,7 @@ function setBattleBox(w, h) {
   box.y = Math.round(285 - h / 2);
 }
 
-// ==========================================
-// 7. 戦闘イベント進行
-// ==========================================
+// 開幕初見殺しコンボ
 function startIntroAttack() {
   gameState = "INTRO";
   fullDialog = "";
@@ -635,16 +613,18 @@ function startIntroAttack() {
   player.mode = "BLUE";
 
   startSpeech("いつも みんな こう言うんだ。\n「どうして いきなり\nひっさつわざを つかわないんだ？」\nってな。", () => {
+    // 1. 重力叩きつけ＆下から骨
     sansFaceMode = "GLOW";
     sansYOffset = 12;
-    Assets.playSE("hurt", 120, "triangle", 0.25);
-    player.vy = 14;
+    Sound.playSE("slam");
+    player.vy = 15;
     setTimeout(() => { sansYOffset = 0; sansFaceMode = "NORMAL"; }, 280);
 
     setTimeout(() => {
       bones.push({ x: box.x, y: box.y + box.h - 48, w: box.w, h: 48, vx: 0, life: 35, color: "#ffffff" });
     }, 350);
 
+    // 2. 骨トンネル
     setTimeout(() => {
       player.mode = "RED";
       for (let i = 0; i < 6; i++) {
@@ -656,6 +636,7 @@ function startIntroAttack() {
       }
     }, 1050);
 
+    // 3. ガスターブラスター十字4連射
     setTimeout(() => {
       spawnBlaster(320, box.y - 45, 320, box.y + 16, Math.PI / 2, 36, 18);
       spawnBlaster(320, box.y + box.h + 45, 320, box.y + box.h - 16, -Math.PI / 2, 36, 18);
@@ -663,11 +644,12 @@ function startIntroAttack() {
       spawnBlaster(box.x + box.w + 45, 285, box.x + box.w - 16, 285, Math.PI, 36, 18);
     }, 2600);
 
+    // 4. 開幕終了 → Megalovania再生開始！
     setTimeout(() => {
       sansFaceMode = "DARK";
       startSpeech("……さて、\nはじめようか。", () => {
         sansFaceMode = "NORMAL";
-        Assets.playBGM();
+        Sound.playBGM();
         enterPlayerMenu("* サンズが あらわれた！");
       });
     }, 3900);
@@ -685,6 +667,7 @@ function enterPlayerMenu(msg = "* サンズは ようすを うかがってい�
   startDialog(msg);
 }
 
+// ターン別攻撃（前半 → 中間みのがす罠 → 後半テレポート＆ボタン骨罠 → 最終居眠り）
 function startEnemyTurn() {
   gameState = "ENEMY_TURN";
   fullDialog = "";
@@ -708,30 +691,40 @@ function startEnemyTurn() {
     player.y = box.y + 60;
     player.mode = "BLUE";
     player.vy = 0;
-    startSpeech("したを みるなよ。\nあしばから おちたら\nおわりだ。");
+    startSpeech("じくうに だいきぼな\nいじょうが おきている。\nタイムラインが\nあっちへ いったり……");
     bones.push({ x: box.x, y: box.y + box.h - 22, w: box.w, h: 22, vx: 0, life: 400, color: "#ffffff" });
     platforms.push({ x: box.x + 40, y: box.y + 95, w: 75, h: 8, vx: 0 });
     platforms.push({ x: box.x + 190, y: box.y + 75, w: 75, h: 8, vx: -1.4 });
   } else if (turnCount === 3) {
-    turnTimer = 340;
-    setBattleBox(230, 160);
+    // 中間休憩（みのがす罠の誘い）
+    sansFaceMode = "TIRED";
+    startSpeech("ふぅ…… ちょっと\nきゅうけい しようぜ。\nもう 戦うのは やめよう。\nおまえが ぶきを おろせば\nオレも こうげき しない。", () => {
+      enterPlayerMenu("* サンズは あなたを みのがそうとしている。");
+    });
+  } else if (turnCount === 4) {
+    // 後半戦：画面暗転テレポート攻撃＆メニュー骨罠解禁
+    menuBoneTrapActive = true;
+    sansFaceMode = "DARK";
+    turnTimer = 360;
+    setBattleBox(240, 160);
     player.x = 320;
     player.y = 285;
     player.mode = "RED";
-    startSpeech("じくうに だいきぼな\nいじょうが\nおきている。");
+    startSpeech("さて…… ほんきを\nだすとするか。\nここからが ほんばんだ。");
   } else {
+    // 最終ターン：必殺技「なにもしない」＆居眠り
     gameState = "FINAL_SLEEP";
+    sansFaceMode = "TIRED";
     setBattleBox(210, 160);
     player.x = 320;
     player.y = 285;
     player.mode = "RED";
-    sansFaceMode = "DARK";
-    startSpeech("……オレの ひっさつわざを\nみせてやる。\n「なにも しない」ことだ！", () => {
+    startSpeech("……ふぅ…… ふぅ……\nオレの ひっさつわざを\nみせてやる。\n「なにも しない」ことだ！", () => {
       startSpeech("ずっと ここで\nまってろ。", () => {
         setTimeout(() => {
           sansFaceMode = "SLEEP";
           isSansSleeping = true;
-          Assets.stopBGM();
+          Sound.stopBGM();
           fullSpeech = "";
           speechText = "";
         }, 2500);
@@ -750,20 +743,36 @@ function executeCommand(idx) {
     startDialog("* サンズ ATK 1 DEF 1\n* さいじゃくの てき。");
     setTimeout(startEnemyTurn, 1600);
   } else if (idx === 2) {
-    Assets.playSE("heal");
+    Sound.playSE("heal");
     player.hp = Math.min(player.maxHp, player.hp + 50);
     player.kr = 0;
     startDialog("* バタースコッチパイを たべた！\n* HPが かいふくした！");
     setTimeout(startEnemyTurn, 1600);
   } else if (idx === 3) {
-    startDialog("* にがす ことは できない。");
-    setTimeout(startEnemyTurn, 1400);
+    if (turnCount === 3 && !mercyTrapTriggered) {
+      // 中間休憩で「みのがす」を選んだ時の本家即死トラップ！
+      mercyTrapTriggered = true;
+      gameState = "MERCY_TRAP";
+      fullDialog = "";
+      dialogText = "";
+      setBattleBox(200, 160);
+      player.x = 320;
+      player.y = 285;
+      sansFaceMode = "DARK";
+      startSpeech("……へへへ。\nホントに しんじちまったのか？\nざんねんだったな！！！", () => {
+        // 逃げ場ゼロの骨で埋め尽くす
+        bones.push({ x: box.x, y: box.y, w: box.w, h: box.h, vx: 0, life: 120, color: "#ffffff" });
+      });
+    } else {
+      startDialog("* にがす ことは できない。");
+      setTimeout(startEnemyTurn, 1400);
+    }
   }
 }
 
 function triggerSlash(isFinal = false) {
   gameState = "SLASH";
-  Assets.playSE("slash");
+  Sound.playSE("slash");
   slashTimer = 24;
 
   if (!isFinal) {
@@ -778,11 +787,12 @@ function triggerSlash(isFinal = false) {
   } else {
     sansFaceMode = "NORMAL";
     isSansSleeping = false;
+    menuBoneTrapActive = false;
     setTimeout(() => {
       sansXOffset = -65;
       showPopup("MISS", "#bbbbbb");
       setTimeout(() => {
-        Assets.playSE("slash");
+        Sound.playSE("slash");
         slashTimer = 26;
         showPopup("9999999", "#ff0000");
         setTimeout(() => {
@@ -800,27 +810,27 @@ function triggerSlash(isFinal = false) {
 
 function takeDamage() {
   if (gameState === "GAMEOVER" || isSansSleeping) return;
-  Assets.playSE("hurt");
+  Sound.playSE("hurt");
   if (player.hp > 1) {
     player.hp--;
     player.kr = Math.min(player.hp - 1, player.kr + 1);
   } else {
     player.hp = 0;
     gameState = "GAMEOVER";
-    Assets.stopBGM();
+    Sound.stopBGM();
   }
 }
 
 // ==========================================
-// 8. キー入力＆メイン更新・描画ループ
+// 6. キー入力＆メイン更新・描画ループ
 // ==========================================
 const keys = {};
 window.addEventListener("keydown", (e) => {
   keys[e.key] = true;
 
   if (gameState === "TITLE" && (e.key === "z" || e.key === "Z" || e.key === "Enter")) {
-    Assets.unlockAudio();
-    Assets.playSE("select");
+    Sound.init();
+    Sound.playSE("select");
     gameState = "OVERWORLD";
     return;
   }
@@ -831,7 +841,7 @@ window.addEventListener("keydown", (e) => {
       startDialog(owScripts[owStep]);
     } else {
       owTalking = false;
-      Assets.playSE("select");
+      Sound.playSE("select");
       startIntroAttack();
     }
     return;
@@ -840,12 +850,14 @@ window.addEventListener("keydown", (e) => {
   if (gameState === "MENU") {
     if (e.key === "ArrowLeft") {
       selectedBtn = (selectedBtn + 3) % 4;
-      Assets.playSE("move");
+      Sound.playSE("move");
+      if (menuBoneTrapActive && (selectedBtn === 2 || selectedBtn === 3)) takeDamage();
     } else if (e.key === "ArrowRight") {
       selectedBtn = (selectedBtn + 1) % 4;
-      Assets.playSE("move");
+      Sound.playSE("move");
+      if (menuBoneTrapActive && (selectedBtn === 2 || selectedBtn === 3)) takeDamage();
     } else if (e.key === "z" || e.key === "Z" || e.key === "Enter") {
-      Assets.playSE("select");
+      Sound.playSE("select");
       executeCommand(selectedBtn);
     }
   } else if (gameState === "ATTACK_BAR") {
@@ -855,7 +867,7 @@ window.addEventListener("keydown", (e) => {
   } else if (gameState === "FINAL_SLEEP" && isSansSleeping && (e.key === "z" || e.key === "Z" || e.key === "Enter")) {
     if (box.x <= 80 && box.y >= 290) {
       setBattleBox(568, 140);
-      Assets.playSE("select");
+      Sound.playSE("select");
       triggerSlash(true);
     }
   } else if (gameState === "GAMEOVER" && (e.key === "z" || e.key === "Z" || e.key === "Enter")) {
@@ -876,7 +888,7 @@ function update() {
   if (speechIdx < fullSpeech.length && globalFrame % 3 === 0) {
     const ch = fullSpeech[speechIdx];
     speechText += ch;
-    if (ch !== " " && ch !== "\n") Assets.playSE("sans_voice");
+    if (ch !== " " && ch !== "\n") Sound.playSE("sans_voice");
     speechIdx++;
     if (speechIdx === fullSpeech.length && speechCallback) {
       const cb = speechCallback;
@@ -889,14 +901,15 @@ function update() {
     const ch = fullDialog[dialogIdx];
     dialogText += ch;
     if (ch !== " " && ch !== "\n") {
-      if (gameState === "OVERWORLD") Assets.playSE("sans_voice");
-      else Assets.playSE("move");
+      if (gameState === "OVERWORLD") Sound.playSE("sans_voice");
+      else Sound.playSE("move");
     }
     dialogIdx++;
   }
 
   if (popupTimer > 0) popupTimer--;
   if (slashTimer > 0) slashTimer--;
+  if (blackoutTimer > 0) blackoutTimer--;
 
   if (gameState === "OVERWORLD" && !owTalking) {
     if (keys["ArrowLeft"] || keys["a"]) owPlayer.x = Math.max(20, owPlayer.x - 3.5);
@@ -930,7 +943,7 @@ function update() {
     }
   }
 
-  if (gameState !== "ENEMY_TURN" && gameState !== "INTRO" && gameState !== "FINAL_SLEEP") return;
+  if (gameState !== "ENEMY_TURN" && gameState !== "INTRO" && gameState !== "FINAL_SLEEP" && gameState !== "MERCY_TRAP") return;
 
   if (gameState === "FINAL_SLEEP" && isSansSleeping) {
     if (keys["ArrowLeft"] || keys["a"]) box.x = Math.max(36, box.x - 3);
@@ -957,14 +970,21 @@ function update() {
       const py = box.y + 65 + Math.random() * 40;
       platforms.push({ x: box.x + box.w, y: py, w: 75, h: 8, vx: -2.4 });
       bones.push({ x: box.x + box.w + 25, y: box.y, w: 12, h: py - box.y - 42, vx: -2.4, life: 180, color: "#ffffff" });
-    } else if (turnCount === 3 && turnTimer % 58 === 0) {
-      const side = Math.floor(Math.random() * 4);
-      let sx, sy, tx, ty;
-      if (side === 0) { sx = player.x; sy = box.y - 45; tx = player.x; ty = box.y + 16; }
-      else if (side === 1) { sx = player.x; sy = box.y + box.h + 45; tx = player.x; ty = box.y + box.h - 16; }
-      else if (side === 2) { sx = box.x - 45; sy = player.y; tx = box.x + 16; ty = player.y; }
-      else { sx = box.x + box.w + 45; sy = player.y; tx = box.x + box.w - 16; ty = player.y; }
-      spawnBlaster(sx, sy, tx, ty, Math.atan2(player.y - ty, player.x - tx), 38, 18);
+    } else if (turnCount === 4) {
+      // 後半戦：暗転テレポート攻撃（90フレームごとに一瞬真っ暗になり攻撃が切り替わる）
+      if (turnTimer % 90 === 0) {
+        blackoutTimer = 8;
+        bones = [];
+        blasters = [];
+        const pattern = Math.floor(Math.random() * 2);
+        if (pattern === 0) {
+          spawnBlaster(box.x - 45, player.y, box.x + 16, player.y, 0, 32, 16);
+          spawnBlaster(box.x + box.w + 45, player.y, box.x + box.w - 16, player.y, Math.PI, 32, 16);
+        } else {
+          spawnBlaster(player.x, box.y - 45, player.x, box.y + 16, Math.PI / 2, 32, 16);
+          spawnBlaster(player.x, box.y + box.h + 45, player.x, box.y + box.h - 16, -Math.PI / 2, 32, 16);
+        }
+      }
     }
   }
 
@@ -1096,7 +1116,7 @@ function draw() {
     return;
   }
 
-  drawSansMain(320, 48);
+  drawSansMain(320, 44);
 
   if (slashTimer > 0) {
     ctx.strokeStyle = "#ff0000";
@@ -1110,11 +1130,11 @@ function draw() {
   if (popupTimer > 0) {
     ctx.fillStyle = popupColor;
     ctx.font = 'bold 32px "MS Gothic", monospace';
-    ctx.fillText(popupText, 320 - popupText.length * 9, 12);
+    ctx.fillText(popupText, 320 - popupText.length * 9, 10);
   }
 
   if (speechText) {
-    drawPixelSpeechBubble(385, 58, 215, 105, speechText);
+    drawPixelSpeechBubble(385, 52, 225, 118, speechText);
   }
 
   const bx = box.x + boxShakeX;
@@ -1166,6 +1186,11 @@ function draw() {
   ctx.fillText(`${player.hp} / ${player.maxHp}`, 430, 398);
 
   drawPixelCommandButtons(selectedBtn, gameState === "MENU");
+
+  // 後半戦の暗転テレポート演出（画面が一瞬真っ暗になる）
+  if (blackoutTimer > 0) {
+    drawPixelRect(0, 0, 640, 480, "#000000");
+  }
 }
 
 function loop() {
