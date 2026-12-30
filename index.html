@@ -1,291 +1,82 @@
-body {
-  background-color: #000;
-  color: #fff;
-  font-family: "MS Gothic", "Courier New", monospace;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 100vh;
-  margin: 0;
-  user-select: none;
-  overflow: hidden;
-}
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>UNDERTALE - Sans Fight</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- 1. タイトル＆名前入力 -->
+    <div id="scene-title" class="scene">
+      <div class="logo-text">UNDERTALE</div>
+      <div id="name-entry-box">
+        <p>おちた にんげんの なまえを きめてください。</p>
+        <input type="text" id="player-name-input" maxlength="6" value="Chara" />
+        <div class="save-info">
+          <span>LV 19</span>
+          <span>99:59</span>
+          <span>さいごの かいろう</span>
+        </div>
+        <button id="btn-start-game" class="ut-btn">▶ はじめる (Enter / Z)</button>
+      </div>
+    </div>
 
-#game-wrapper {
-  width: 680px;
-  height: 540px;
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
+    <!-- 2. 最後の回廊（フィールド探索） -->
+    <div id="scene-overworld" class="scene hidden">
+      <canvas id="overworld-canvas" width="640" height="420"></canvas>
+      <div id="ow-dialog-box" class="hidden">
+        <canvas id="ow-sans-face" width="64" height="64"></canvas>
+        <div id="ow-text"></div>
+      </div>
+      <div class="controls-hint">矢印キー / WASD: いどう ｜ Z / Enter: はなす・すすむ</div>
+    </div>
 
-.scene {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-}
+    <!-- 3. バトル画面（本家レイアウト完全再現） -->
+    <div id="scene-battle" class="scene hidden">
+      <div id="enemy-area">
+        <!-- MISSやダメージ数値のポップアップ -->
+        <div id="damage-popup" class="hidden">MISS</div>
+        <!-- 高精細サンズCanvas -->
+        <canvas id="sans-canvas" width="220" height="210"></canvas>
+        <!-- 本家風の白い吹き出し -->
+        <div id="speech-bubble" class="hidden"></div>
+      </div>
 
-.hidden {
-  display: none !important;
-}
+      <!-- バトルボックス -->
+      <div id="box-wrapper">
+        <canvas id="battle-box" width="560" height="160"></canvas>
+        <div id="dialog-text"></div>
+        <div id="attack-ui" class="hidden">
+          <div id="target-eye"></div>
+          <div id="attack-bar"></div>
+        </div>
+      </div>
 
-/* タイトル画面 */
-.logo-text {
-  font-size: 64px;
-  font-weight: bold;
-  letter-spacing: 8px;
-  margin-bottom: 30px;
-}
+      <!-- ステータスバー -->
+      <div id="stats-bar">
+        <span id="hud-name">Chara</span>
+        <span>LV 19</span>
+        <div id="hp-container">
+          <span>HP</span>
+          <div id="hp-bar-bg">
+            <div id="hp-bar-fill"></div>
+            <div id="kr-bar-fill"></div>
+          </div>
+          <span id="kr-label">KR</span>
+          <span id="hp-text">92 / 92</span>
+        </div>
+      </div>
 
-#name-entry-box {
-  border: 4px solid #fff;
-  padding: 25px 40px;
-  text-align: center;
-  background: #000;
-}
-
-#player-name-input {
-  background: #000;
-  border: none;
-  border-bottom: 3px solid #ffff00;
-  color: #ffff00;
-  font-family: "MS Gothic", "Courier New", monospace;
-  font-size: 32px;
-  font-weight: bold;
-  text-align: center;
-  width: 180px;
-  outline: none;
-  margin: 10px 0 20px;
-}
-
-.save-info {
-  display: flex;
-  justify-content: space-between;
-  font-size: 18px;
-  margin-bottom: 25px;
-  color: #ccc;
-}
-
-.ut-btn {
-  background: #000;
-  color: #ffff00;
-  border: 3px solid #ffff00;
-  font-family: "MS Gothic", "Courier New", monospace;
-  font-size: 22px;
-  font-weight: bold;
-  padding: 10px 24px;
-  cursor: pointer;
-}
-
-/* 最後の回廊 */
-#overworld-canvas {
-  border: 4px solid #fff;
-  background: #000;
-}
-
-#ow-dialog-box {
-  position: absolute;
-  bottom: 45px;
-  width: 580px;
-  height: 115px;
-  background: #000;
-  border: 4px solid #fff;
-  display: flex;
-  align-items: center;
-  padding: 15px 20px;
-  box-sizing: border-box;
-  gap: 20px;
-}
-
-#ow-text {
-  font-size: 20px;
-  font-weight: bold;
-  text-align: left;
-  line-height: 1.5;
-  white-space: pre-line;
-}
-
-.controls-hint {
-  margin-top: 10px;
-  font-size: 14px;
-  color: #888;
-}
-
-/* バトル画面（本家レイアウト完全再現） */
-#enemy-area {
-  height: 215px;
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  margin-bottom: 6px;
-  width: 100%;
-}
-
-#damage-popup {
-  position: absolute;
-  top: 12px;
-  font-size: 34px;
-  font-weight: bold;
-  letter-spacing: 4px;
-  color: #bbb;
-  text-shadow: 2px 2px #000, -2px -2px #000, 2px -2px #000, -2px 2px #000;
-  z-index: 10;
-}
-
-#sans-canvas {
-  transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
-  image-rendering: pixelated;
-}
-
-#speech-bubble {
-  position: absolute;
-  right: 25px;
-  top: 45px;
-  background: #fff;
-  color: #000;
-  padding: 14px 18px;
-  border-radius: 14px;
-  font-size: 16px;
-  font-weight: bold;
-  width: 205px;
-  min-height: 75px;
-  text-align: left;
-  line-height: 1.45;
-  white-space: pre-line;
-}
-
-#speech-bubble::before {
-  content: "";
-  position: absolute;
-  left: -14px;
-  top: 22px;
-  border-top: 8px solid transparent;
-  border-bottom: 8px solid transparent;
-  border-right: 14px solid #fff;
-}
-
-#box-wrapper {
-  position: relative;
-  width: 560px;
-  height: 160px;
-  margin: 0 auto 14px;
-  border: 4px solid #fff;
-  background-color: #000;
-  transition: width 0.18s, height 0.18s, left 0.2s, top 0.2s;
-  overflow: hidden;
-  left: 0px;
-  top: 0px;
-}
-
-#battle-box {
-  display: block;
-}
-
-#dialog-text {
-  position: absolute;
-  top: 16px;
-  left: 22px;
-  font-size: 22px;
-  font-weight: bold;
-  text-align: left;
-  line-height: 1.5;
-  white-space: pre-line;
-}
-
-#attack-ui {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #000;
-}
-
-#target-eye {
-  width: 520px;
-  height: 120px;
-  border: 3px solid #fff;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, #ffffff 0%, #00ff00 20%, #ffff00 50%, #ff0000 85%, #000 100%);
-  opacity: 0.85;
-}
-
-#attack-bar {
-  position: absolute;
-  left: 20px;
-  top: 10px;
-  width: 12px;
-  height: 140px;
-  background: #fff;
-  border: 2px solid #000;
-}
-
-#stats-bar {
-  width: 560px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 20px;
-  font-weight: bold;
-  margin-bottom: 14px;
-}
-
-#hp-container {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-#hp-bar-bg {
-  width: 110px;
-  height: 22px;
-  background-color: #ff0000;
-  position: relative;
-  display: flex;
-}
-
-#hp-bar-fill {
-  height: 100%;
-  background-color: #ffff00;
-  width: 100%;
-}
-
-#kr-bar-fill {
-  height: 100%;
-  background-color: #ff00ff;
-  width: 0%;
-}
-
-#kr-label {
-  color: #ff00ff;
-}
-
-#buttons {
-  width: 580px;
-  display: flex;
-  justify-content: space-between;
-}
-
-.cmd-btn {
-  background: #000;
-  color: #ff7f27;
-  border: 3px solid #ff7f27;
-  font-family: "MS Gothic", "Courier New", monospace;
-  font-size: 22px;
-  font-weight: bold;
-  padding: 6px 14px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.cmd-btn.active {
-  color: #ffff00;
-  border-color: #ffff00;
-}
+      <!-- 本家日本語4コマンド -->
+      <div id="buttons">
+        <button class="cmd-btn active" data-cmd="FIGHT"><span class="btn-icon">⚔</span>たたかう</button>
+        <button class="cmd-btn" data-cmd="ACT"><span class="btn-icon">🔊</span>こうどう</button>
+        <button class="cmd-btn" data-cmd="ITEM"><span class="btn-icon">💰</span>アイテム</button>
+        <button class="cmd-btn" data-cmd="MERCY"><span class="btn-icon">✕</span>みのがす</button>
+      </div>
+    </div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
