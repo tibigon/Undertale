@@ -8,38 +8,51 @@ body {
   height: 100vh;
   margin: 0;
   user-select: none;
+  overflow: hidden;
 }
 
 #game-container {
-  width: 600px;
+  width: 620px;
   text-align: center;
 }
 
 #enemy-area {
-  height: 140px;
+  height: 190px;
   position: relative;
   display: flex;
   justify-content: center;
-  align-items: center;
+  align-items: flex-end;
+  margin-bottom: 10px;
 }
 
-#sans-sprite {
-  font-size: 80px;
-  transition: transform 0.1s;
+#sans-canvas {
+  transition: transform 0.12s ease-out;
+  image-rendering: pixelated;
 }
 
 #speech-bubble {
   position: absolute;
-  right: 40px;
+  right: 30px;
   top: 20px;
   background: #fff;
   color: #000;
-  padding: 10px 15px;
-  border-radius: 10px;
-  font-size: 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 15px;
   font-weight: bold;
-  max-width: 180px;
+  max-width: 190px;
   text-align: left;
+  line-height: 1.4;
+}
+
+#speech-bubble::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 25px;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+  border-right: 12px solid #fff;
 }
 
 .hidden {
@@ -53,6 +66,7 @@ body {
   margin: 0 auto 15px;
   border: 4px solid #fff;
   background-color: #000;
+  transition: width 0.2s, height 0.2s;
 }
 
 #battle-box {
@@ -66,6 +80,7 @@ body {
   font-size: 22px;
   text-align: left;
   line-height: 1.5;
+  white-space: pre-line;
 }
 
 #stats-bar {
@@ -74,7 +89,7 @@ body {
   align-items: center;
   font-size: 20px;
   font-weight: bold;
-  padding: 0 20px;
+  padding: 0 25px;
   margin-bottom: 15px;
 }
 
@@ -100,7 +115,7 @@ body {
 
 #kr-bar-fill {
   height: 100%;
-  background-color: #ff00ff; /* カルマ（毒）の紫色 */
+  background-color: #ff00ff;
   width: 0%;
 }
 
@@ -111,7 +126,7 @@ body {
 #buttons {
   display: flex;
   justify-content: space-between;
-  padding: 0 10px;
+  padding: 0 15px;
 }
 
 .cmd-btn {
