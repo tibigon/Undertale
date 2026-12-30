@@ -7,19 +7,31 @@
 </head>
 <body>
   <div id="game-container">
-    <!-- サンズ描画エリア（ドット絵Canvas） -->
+    <!-- 音を有効化するための開始オーバーレイ -->
+    <div id="start-overlay">
+      <div class="heart-icon">❤️</div>
+      <p>PRESS [Z] OR CLICK TO START</p>
+      <span class="sub-text">※サウンドが鳴ります（音量注意）</span>
+    </div>
+
+    <!-- サンズ描画エリア -->
     <div id="enemy-area">
-      <canvas id="sans-canvas" width="160" height="180"></canvas>
+      <canvas id="sans-canvas" width="180" height="190"></canvas>
       <div id="speech-bubble" class="hidden"></div>
     </div>
 
-    <!-- バトルボックス（セリフ＆弾幕回避） -->
+    <!-- バトルボックス（セリフ＆目押しバー＆弾幕回避） -->
     <div id="box-wrapper">
       <canvas id="battle-box" width="560" height="160"></canvas>
-      <div id="dialog-text">* サンズが あらわれた！</div>
+      <div id="dialog-text"></div>
+      <!-- FIGHT選択時の目押しゲージ -->
+      <div id="attack-ui" class="hidden">
+        <div id="target-eye"></div>
+        <div id="attack-bar"></div>
+      </div>
     </div>
 
-    <!-- ステータスバー（LV 19 / HP 92 / KR） -->
+    <!-- ステータスバー -->
     <div id="stats-bar">
       <span>CHARA</span>
       <span>LV 19</span>
