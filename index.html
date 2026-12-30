@@ -2,56 +2,73 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <title>Sans Fight - Undertale Web</title>
+  <title>UNDERTALE - Sans Fight Complete</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="game-container">
-    <!-- 音を有効化するための開始オーバーレイ -->
-    <div id="start-overlay">
-      <div class="heart-icon">❤️</div>
-      <p>PRESS [Z] OR CLICK TO START</p>
-      <span class="sub-text">※サウンドが鳴ります（音量注意）</span>
-    </div>
-
-    <!-- サンズ描画エリア -->
-    <div id="enemy-area">
-      <canvas id="sans-canvas" width="180" height="190"></canvas>
-      <div id="speech-bubble" class="hidden"></div>
-    </div>
-
-    <!-- バトルボックス（セリフ＆目押しバー＆弾幕回避） -->
-    <div id="box-wrapper">
-      <canvas id="battle-box" width="560" height="160"></canvas>
-      <div id="dialog-text"></div>
-      <!-- FIGHT選択時の目押しゲージ -->
-      <div id="attack-ui" class="hidden">
-        <div id="target-eye"></div>
-        <div id="attack-bar"></div>
-      </div>
-    </div>
-
-    <!-- ステータスバー -->
-    <div id="stats-bar">
-      <span>CHARA</span>
-      <span>LV 19</span>
-      <div id="hp-container">
-        <span>HP</span>
-        <div id="hp-bar-bg">
-          <div id="hp-bar-fill"></div>
-          <div id="kr-bar-fill"></div>
+  <div id="game-wrapper">
+    <!-- 1. タイトル＆名前入力・セーブデータ画面 -->
+    <div id="scene-title" class="scene">
+      <div class="logo-text">UNDERTALE</div>
+      <div class="sub-logo">SANDBOX EDITION</div>
+      <div id="name-entry-box">
+        <p>おちた にんげんの なまえを きめてください。</p>
+        <input type="text" id="player-name-input" maxlength="6" value="CHARA" />
+        <div class="save-info">
+          <span>LV 19</span>
+          <span>99:59</span>
+          <span>さいごの かいろう</span>
         </div>
-        <span id="hp-text">92 / 92</span>
-        <span id="kr-label">KR</span>
+        <button id="btn-start-game" class="ut-btn">▶ はじめる (Z / Enter)</button>
       </div>
     </div>
 
-    <!-- 4つのコマンド -->
-    <div id="buttons">
-      <button class="cmd-btn active" data-cmd="FIGHT">⚔️ FIGHT</button>
-      <button class="cmd-btn" data-cmd="ACT">🔊 ACT</button>
-      <button class="cmd-btn" data-cmd="ITEM">💰 ITEM</button>
-      <button class="cmd-btn" data-cmd="MERCY">❌ MERCY</button>
+    <!-- 2. フィールド探索（最後の回廊） -->
+    <div id="scene-overworld" class="scene hidden">
+      <canvas id="overworld-canvas" width="640" height="420"></canvas>
+      <div id="ow-dialog-box" class="hidden">
+        <div id="ow-face">💀</div>
+        <div id="ow-text"></div>
+      </div>
+      <div class="controls-hint">矢印キー / WASD: いどう ｜ Z / Enter: はなす・すすむ</div>
+    </div>
+
+    <!-- 3. バトル画面（サンズ戦・後半＆エンディングまで） -->
+    <div id="scene-battle" class="scene hidden">
+      <div id="enemy-area">
+        <canvas id="sans-canvas" width="200" height="200"></canvas>
+        <div id="speech-bubble" class="hidden"></div>
+      </div>
+
+      <div id="box-wrapper">
+        <canvas id="battle-box" width="560" height="160"></canvas>
+        <div id="dialog-text"></div>
+        <div id="attack-ui" class="hidden">
+          <div id="target-eye"></div>
+          <div id="attack-bar"></div>
+        </div>
+      </div>
+
+      <div id="stats-bar">
+        <span id="hud-name">CHARA</span>
+        <span>LV 19</span>
+        <div id="hp-container">
+          <span>HP</span>
+          <div id="hp-bar-bg">
+            <div id="hp-bar-fill"></div>
+            <div id="kr-bar-fill"></div>
+          </div>
+          <span id="hp-text">92 / 92</span>
+          <span id="kr-label">KR</span>
+        </div>
+      </div>
+
+      <div id="buttons">
+        <button class="cmd-btn active" data-cmd="FIGHT">⚔️ FIGHT</button>
+        <button class="cmd-btn" data-cmd="ACT">🔊 ACT</button>
+        <button class="cmd-btn" data-cmd="ITEM">💰 ITEM</button>
+        <button class="cmd-btn" data-cmd="MERCY">❌ MERCY</button>
+      </div>
     </div>
   </div>
   <script src="script.js"></script>
