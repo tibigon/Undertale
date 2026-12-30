@@ -2,15 +2,44 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <title>Undertale風バトルテスト</title>
+  <title>Sans Fight - Undertale Web</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="game-container">
-    <canvas id="battle-box" width="300" height="300"></canvas>
-    <div id="ui">
-      <span>LV 1</span>
-      <span>HP <span id="hp">20</span> / 20</span>
+    <!-- 敵（サンズ）エリア -->
+    <div id="enemy-area">
+      <div id="sans-sprite">💀</div> <!-- 後でドット絵画像に差し替え可能 -->
+      <div id="speech-bubble" class="hidden"></div>
+    </div>
+
+    <!-- バトルボックス（テキスト表示＆弾幕回避兼用） -->
+    <div id="box-wrapper">
+      <canvas id="battle-box" width="560" height="160"></canvas>
+      <div id="dialog-text">* サンズが あらわれた！</div>
+    </div>
+
+    <!-- ステータスバー（LV 19 / HP 92 / KR表示） -->
+    <div id="stats-bar">
+      <span>CHARA</span>
+      <span>LV 19</span>
+      <div id="hp-container">
+        <span>HP</span>
+        <div id="hp-bar-bg">
+          <div id="hp-bar-fill"></div>
+          <div id="kr-bar-fill"></div>
+        </div>
+        <span id="hp-text">92 / 92</span>
+        <span id="kr-label">KR</span>
+      </div>
+    </div>
+
+    <!-- 4つのコマンドボタン -->
+    <div id="buttons">
+      <button class="cmd-btn active" data-cmd="FIGHT">⚔️ FIGHT</button>
+      <button class="cmd-btn" data-cmd="ACT">🔊 ACT</button>
+      <button class="cmd-btn" data-cmd="ITEM">💰 ITEM</button>
+      <button class="cmd-btn" data-cmd="MERCY">❌ MERCY</button>
     </div>
   </div>
   <script src="script.js"></script>
