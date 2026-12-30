@@ -7,19 +7,19 @@
 </head>
 <body>
   <div id="game-container">
-    <!-- 敵（サンズ）エリア -->
+    <!-- サンズ描画エリア（ドット絵Canvas） -->
     <div id="enemy-area">
-      <div id="sans-sprite">💀</div> <!-- 後でドット絵画像に差し替え可能 -->
+      <canvas id="sans-canvas" width="160" height="180"></canvas>
       <div id="speech-bubble" class="hidden"></div>
     </div>
 
-    <!-- バトルボックス（テキスト表示＆弾幕回避兼用） -->
+    <!-- バトルボックス（セリフ＆弾幕回避） -->
     <div id="box-wrapper">
       <canvas id="battle-box" width="560" height="160"></canvas>
       <div id="dialog-text">* サンズが あらわれた！</div>
     </div>
 
-    <!-- ステータスバー（LV 19 / HP 92 / KR表示） -->
+    <!-- ステータスバー（LV 19 / HP 92 / KR） -->
     <div id="stats-bar">
       <span>CHARA</span>
       <span>LV 19</span>
@@ -34,7 +34,7 @@
       </div>
     </div>
 
-    <!-- 4つのコマンドボタン -->
+    <!-- 4つのコマンド -->
     <div id="buttons">
       <button class="cmd-btn active" data-cmd="FIGHT">⚔️ FIGHT</button>
       <button class="cmd-btn" data-cmd="ACT">🔊 ACT</button>
