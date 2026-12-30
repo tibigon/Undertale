@@ -2,81 +2,12 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <title>UNDERTALE - Sans Fight</title>
+  <title>UNDERTALE</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="game-wrapper">
-    <!-- 1. タイトル＆名前入力 -->
-    <div id="scene-title" class="scene">
-      <div class="logo-text">UNDERTALE</div>
-      <div id="name-entry-box">
-        <p>おちた にんげんの なまえを きめてください。</p>
-        <input type="text" id="player-name-input" maxlength="6" value="Chara" />
-        <div class="save-info">
-          <span>LV 19</span>
-          <span>99:59</span>
-          <span>さいごの かいろう</span>
-        </div>
-        <button id="btn-start-game" class="ut-btn">▶ はじめる (Enter / Z)</button>
-      </div>
-    </div>
-
-    <!-- 2. 最後の回廊（フィールド探索） -->
-    <div id="scene-overworld" class="scene hidden">
-      <canvas id="overworld-canvas" width="640" height="420"></canvas>
-      <div id="ow-dialog-box" class="hidden">
-        <canvas id="ow-sans-face" width="64" height="64"></canvas>
-        <div id="ow-text"></div>
-      </div>
-      <div class="controls-hint">矢印キー / WASD: いどう ｜ Z / Enter: はなす・すすむ</div>
-    </div>
-
-    <!-- 3. バトル画面（本家レイアウト完全再現） -->
-    <div id="scene-battle" class="scene hidden">
-      <div id="enemy-area">
-        <!-- MISSやダメージ数値のポップアップ -->
-        <div id="damage-popup" class="hidden">MISS</div>
-        <!-- 高精細サンズCanvas -->
-        <canvas id="sans-canvas" width="220" height="210"></canvas>
-        <!-- 本家風の白い吹き出し -->
-        <div id="speech-bubble" class="hidden"></div>
-      </div>
-
-      <!-- バトルボックス -->
-      <div id="box-wrapper">
-        <canvas id="battle-box" width="560" height="160"></canvas>
-        <div id="dialog-text"></div>
-        <div id="attack-ui" class="hidden">
-          <div id="target-eye"></div>
-          <div id="attack-bar"></div>
-        </div>
-      </div>
-
-      <!-- ステータスバー -->
-      <div id="stats-bar">
-        <span id="hud-name">Chara</span>
-        <span>LV 19</span>
-        <div id="hp-container">
-          <span>HP</span>
-          <div id="hp-bar-bg">
-            <div id="hp-bar-fill"></div>
-            <div id="kr-bar-fill"></div>
-          </div>
-          <span id="kr-label">KR</span>
-          <span id="hp-text">92 / 92</span>
-        </div>
-      </div>
-
-      <!-- 本家日本語4コマンド -->
-      <div id="buttons">
-        <button class="cmd-btn active" data-cmd="FIGHT"><span class="btn-icon">⚔</span>たたかう</button>
-        <button class="cmd-btn" data-cmd="ACT"><span class="btn-icon">🔊</span>こうどう</button>
-        <button class="cmd-btn" data-cmd="ITEM"><span class="btn-icon">💰</span>アイテム</button>
-        <button class="cmd-btn" data-cmd="MERCY"><span class="btn-icon">✕</span>みのがす</button>
-      </div>
-    </div>
-  </div>
+  <!-- 本家と同じ 640x480 固定解像度キャンバス -->
+  <canvas id="game-canvas" width="640" height="480"></canvas>
   <script src="script.js"></script>
 </body>
 </html>
